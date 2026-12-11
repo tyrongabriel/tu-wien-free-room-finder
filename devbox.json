@@ -26,6 +26,9 @@
       ],
       "checks": [
         "prek run --all-files"
+      ],
+      "serve": [
+        "rm -rf _site && mkdir -p _site && cp -r public/. _site/ && cp -r data _site/data && python3 -m http.server 8000 --directory _site"
       ]
     }
   }

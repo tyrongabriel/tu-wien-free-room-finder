@@ -1,4 +1,6 @@
 .devbox
+# Assembled site for local serving / Pages artifact (devbox run serve)
+/_site/
 # Go build output (devbox run build)
 /room-finder
 # Fetcher staging area (atomically renamed into place on publish)

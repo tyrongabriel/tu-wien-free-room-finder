@@ -58,7 +58,7 @@ To try the fetcher on a subset first, pass `-only-buildings AA`:
 
 ```sh
 devbox run build && ./room-finder -out data -only-buildings AA
-python3 -m http.server 8000 --directory .       # then open http://localhost:8000/public/
+devbox run serve   # assembles _site/ (public/ + data/) and serves http://localhost:8000/
 ```
 
 Throttle defaults: request starts
