@@ -1,0 +1,40 @@
+name: weekly-fetch
+
+on:
+  schedule:
+    - cron: "0 5 * * 1"
+  workflow_dispatch:
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: write
+    concurrency:
+      group: weekly-fetch
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: jetify-com/devbox-install-action@v0.16.0
+        with:
+          enable-cache: "true"
+          devbox-version: "0.22.0"
+
+      - run: devbox run test
+      - run: devbox run build
+      - run: devbox run fetch
+      - run: devbox run validate
+
+      - name: Commit and push updated data
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          if [ -z "$(git status --porcelain -- docs/data)" ]; then
+            echo "No data changes."
+            exit 0
+          fi
+          git add docs/data
+          git commit -m "chore(data): weekly room fetch $(date -u +%F) [skip ci]"
+          git push

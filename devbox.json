@@ -1,13 +1,23 @@
 {
   "$schema":  "https://raw.githubusercontent.com/jetify-com/devbox/0.22.0/.schema/devbox.schema.json",
-  "packages": ["bun@latest"],
+  "packages": ["bun@latest", "go@1.27", "jq@1.8"],
   "shell": {
     "init_hook": [
       "echo 'Welcome to devbox!' > /dev/null"
     ],
     "scripts": {
       "test": [
-        "echo \"Error: no test specified\" && exit 1"
+        "GOTOOLCHAIN=local go test ./..."
+      ],
+      "build": [
+        "CGO_ENABLED=0 GOTOOLCHAIN=local go build -trimpath -o room-finder ./cmd/room-finder"
+      ],
+      "fetch": [
+        "./room-finder -out docs/data"
+      ],
+      "validate": [
+        "jq -e . docs/data/index.json >/dev/null",
+        "jq -e . docs/data/buildings/*.json >/dev/null"
       ]
     }
   }

@@ -1,0 +1,125 @@
+# TU Wien Free Room Finder
+
+Find TU Wien rooms with no blocking TISS schedule entry for a chosen time
+interval — without a server. A small Go binary fetches room schedules from
+TISS once a week, writes static JSON into this repo, and a static page
+(GitHub Pages, served from `docs/`) loads that JSON and searches it entirely
+in the browser.
+
+"Free" means no *blocking* TISS event overlaps your interval. It does not
+guarantee a room is unlocked, bookable, or suitable for study — check the
+room's TISS schedule (linked per result) before you go. Data can be up to a
+week old; the page shows when it was generated and until when it is valid.
+
+## How it works
+
+```
+TISS ──weekly──▶ room-finder (Go) ──▶ docs/data/index.json
+                                      docs/data/buildings/<CODE>.json
+static page (Alpine.js, vendored) ──loads JSON──▶ client-side search
+```
+
+- **Horizon:** each fetch covers the next 30 days (Europe/Vienna). Queries
+  outside the fetched horizon are rejected in the UI instead of silently
+  reporting every room as free.
+- **Event classes** are classified by the fetcher (single source of truth):
+  `b` blocking, `l` roomTUlearn (room released for self-study), `o` online.
+  Holidays are stored once, globally, in `index.json`. Results show a
+  `roomTUlearn` badge when a TUlearn span fully covers your interval, and
+  `partly roomTUlearn` when it only overlaps.
+- **Failure policy:** if the building/room lists cannot be fetched, the run
+  aborts and the previous week's JSON stays live. Individual rooms whose
+  schedule check fails are omitted (never shown as free) as long as they are
+  ≤ 2 % of all rooms; the counts are published in `index.json` (`stats`).
+
+## Development
+
+The environment is defined by Devbox (`devbox.json` + committed
+`devbox.lock`) and used identically locally and in CI:
+
+```sh
+devbox shell          # or just use `devbox run …` per command
+devbox run test       # go test ./...
+devbox run build      # CGO_ENABLED=0 go build -o room-finder ./cmd/room-finder
+devbox run fetch      # ./room-finder -out docs/data   (fetches live TISS data)
+devbox run validate   # jq-check the generated JSON
+```
+
+To try the fetcher on a subset first, pass `-only-buildings AA`:
+
+```sh
+devbox run build && ./room-finder -out docs/data -only-buildings AA
+python3 -m http.server 8000 --directory docs   # then open http://localhost:8000
+```
+
+Cool-down/throttle defaults mirror the original prototype: request starts
+are spaced ≥ 200 ms apart across 2 workers, with retry and 429 handling
+(`-throttle`, `-workers` flags override).
+
+## CI / deployment
+
+- **`weekly-fetch`** (`.github/workflows/fetch.yml`): Mondays 05:00 UTC plus
+  manual dispatch. Installs the pinned Devbox environment, runs tests,
+  builds the fetcher from the checked-out commit, runs it, and commits
+  changed `docs/data/` back to `main`. Building in the same job guarantees
+  the fetch always uses the latest binary from `main`.
+- **`ci`** (`ci.yml`): tests + build on pushes/PRs.
+- **`release`** (`release.yml`): pushing a `v*` tag builds
+  `room-finder` for Linux/macOS/Windows (amd64/arm64) and attaches the
+  binaries plus `checksums.txt` to a GitHub Release — the same binary CI
+  runs, for local use without a Go toolchain:
+
+  ```sh
+  ./room-finder -out docs/data            # from a repo checkout
+  ./room-finder -version                  # prints build version
+  ```
+
+- **GitHub Pages:** served from the `main` branch's `docs/` folder, so the
+  weekly data commit is the deployment. (Private repositories need a paid
+  GitHub plan for Pages; make the repo public or enable Pages accordingly.)
+
+## Layout
+
+| Path | What |
+|---|---|
+| `cmd/room-finder/` | Fetcher CLI (flags, orchestration entry) |
+| `internal/tiss/` | TISS JSF client: session, ViewState, parsing, schedule checks |
+| `internal/fetch/` | Horizon fetching, span conversion, atomic JSON publish |
+| `docs/` | Static site: `index.html`, Alpine app (`app.js`, vendored `alpine.min.js`), `data/` (generated) |
+| `devbox.json` / `devbox.lock` | Pinned dev/CI environment |
+| `server.js`, `public/`, `test/` | Original JS prototype — kept until the Go fetcher is proven, then removed |
+
+## Data schema
+
+`docs/data/index.json`:
+
+```json
+{
+  "generatedAt": "2026-12-07T05:12:00Z",
+  "horizonStart": "…", "horizonEnd": "…",
+  "timeZone": "Europe/Vienna",
+  "holidays": [[<epochSec>, <epochSec>], …],
+  "buildings": [{"code": "AA", "name": "…", "file": "buildings/AA.json", "rooms": 42}],
+  "stats": {"buildings": 20, "roomsTotal": 900, "roomsActive": 700,
+            "roomsEmitted": 695, "roomsFailed": 5}
+}
+```
+
+`docs/data/buildings/AA.json` — one file per building (loaded lazily):
+
+```json
+{
+  "building": {"code": "AA", "name": "AA - Hauptgebäude (Karlsplatz 13)"},
+  "rooms": [{
+    "code": "ACEG01 HS", "roomNumber": "ACEG01 HS", "name": "…",
+    "capacity": 120, "mode": "…", "address": "…",
+    "scheduleUrl": "https://tiss.tuwien.ac.at/events/roomSchedule.xhtml?roomCode=…",
+    "mapsUrl": "https://maps.tuwien.ac.at/?q=…",
+    "spans": [[<epochSec>, <epochSec>, "b"], …]
+  }]
+}
+```
+
+Span types: `b` blocking, `l` roomTUlearn, `o` online. All times epoch
+seconds (UTC); the UI interprets `datetime-local` input as Europe/Vienna
+wall time.

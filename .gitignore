@@ -1,2 +1,6 @@
 .devbox
 node_modules/
+# Go build output (devbox run build)
+/room-finder
+# Fetcher staging area (atomically renamed into place on publish)
+docs/.staging-*
