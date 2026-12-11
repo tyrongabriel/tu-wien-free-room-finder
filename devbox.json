@@ -4,7 +4,7 @@
     "go@1.27",
     "jq@1.8",
     "prek@latest",
-    "nodejs@latest"
+    "bun@latest"
   ],
   "shell": {
     "init_hook": [

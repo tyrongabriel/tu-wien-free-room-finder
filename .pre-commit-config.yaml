@@ -35,9 +35,9 @@ repos:
         pass_filenames: false
         types: [go]
 
-      - id: node-check-app-js
-        name: node --check public/app.js
-        entry: node --check
+      - id: bun-check-app-js
+        name: bun build (syntax check) public/app.js
+        entry: bun build --no-bundle --target=browser --outfile=/dev/null
         language: system
         files: ^public/app\.js$
 
