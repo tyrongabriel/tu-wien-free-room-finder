@@ -107,9 +107,10 @@
     const start = formatWallFromUtcMs(startMs);
     const end = formatWallFromUtcMs(endMs);
     if (start.slice(0, 10) !== end.slice(0, 10)) {
-      // Late evening: the 2h window would cross midnight. Offer the part
-      // after midnight on the next day instead of a multi-day interval.
-      return { day: end.slice(0, 10), startTime: "00:00", endTime: end.slice(11, 16) };
+      // Late evening: the 2h window would cross midnight (e.g. at 22:xx
+      // the end is 00:00 tomorrow, which previously collapsed to a
+      // 00:00-00:00 range). Clamp the end to 23:59 on the same day.
+      return { day: start.slice(0, 10), startTime: start.slice(11, 16), endTime: "23:59" };
     }
     return { day: start.slice(0, 10), startTime: start.slice(11, 16), endTime: end.slice(11, 16) };
   }
