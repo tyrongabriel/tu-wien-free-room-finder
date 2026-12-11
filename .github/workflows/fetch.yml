@@ -16,7 +16,7 @@ jobs:
       group: weekly-fetch
       cancel-in-progress: false
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - uses: jetify-com/devbox-install-action@v0.16.0
         with:
