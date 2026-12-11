@@ -11,6 +11,7 @@ jobs:
     timeout-minutes: 60
     permissions:
       contents: write
+      actions: write # dispatch pages.yml after the data commit (see below)
     concurrency:
       group: weekly-fetch
       cancel-in-progress: false
@@ -31,10 +32,18 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if [ -z "$(git status --porcelain -- docs/data)" ]; then
+          if [ -z "$(git status --porcelain -- data)" ]; then
             echo "No data changes."
             exit 0
           fi
-          git add docs/data
+          git add data
           git commit -m "chore(data): weekly room fetch $(date -u +%F) [skip ci]"
           git push
+
+      # Commits pushed with GITHUB_TOKEN do not trigger push workflows, so
+      # dispatch the Pages deployment explicitly (workflow_dispatch does
+      # run for token-created events). Harmless if data was unchanged.
+      - name: Trigger Pages deployment
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: gh workflow run pages.yml --ref main

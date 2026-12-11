@@ -3,8 +3,7 @@
 Find TU Wien rooms with no blocking TISS schedule entry for a chosen time
 interval — without a server. A small Go binary fetches room schedules from
 TISS once a week, writes static JSON into this repo, and a static page
-(GitHub Pages, served from `docs/`) loads that JSON and searches it entirely
-in the browser.
+(GitHub Pages) loads that JSON and searches it entirely in the browser.
 
 "Free" means no *blocking* TISS event overlaps your interval. It does not
 guarantee a room is unlocked, bookable, or suitable for study — check the
@@ -14,8 +13,8 @@ week old; the page shows when it was generated and until when it is valid.
 ## How it works
 
 ```
-TISS ──weekly──▶ room-finder (Go) ──▶ docs/data/index.json
-                                      docs/data/buildings/<CODE>.json
+TISS ──weekly──▶ fetcher/ (Go) ──▶ data/index.json
+                               data/buildings/<CODE>.json
 static page (Tailwind + DaisyUI via CDN, Alpine.js vendored) ──loads JSON──▶ client-side search
 ```
 
@@ -40,8 +39,8 @@ The environment is defined by Devbox (`devbox.json` + committed
 ```sh
 devbox shell          # or just use `devbox run …` per command
 devbox run test       # go test ./...
-devbox run build      # CGO_ENABLED=0 go build -o room-finder ./cmd/room-finder
-devbox run fetch      # ./room-finder -out docs/data   (fetches live TISS data)
+devbox run build      # CGO_ENABLED=0 go build -o room-finder ./fetcher
+devbox run fetch      # ./room-finder -out data        (fetches live TISS data)
 devbox run validate   # jq-check the generated JSON
 devbox run checks     # prek run --all-files (pre-commit hooks)
 ```
@@ -58,8 +57,8 @@ devbox shell && git commit ...
 To try the fetcher on a subset first, pass `-only-buildings AA`:
 
 ```sh
-devbox run build && ./room-finder -out docs/data -only-buildings AA
-python3 -m http.server 8000 --directory docs   # then open http://localhost:8000
+devbox run build && ./room-finder -out data -only-buildings AA
+python3 -m http.server 8000 --directory .       # then open http://localhost:8000/public/
 ```
 
 Throttle defaults: request starts
@@ -71,7 +70,8 @@ are spaced ≥ 200 ms apart across 2 workers, with retry and 429 handling
 - **`weekly-fetch`** (`.github/workflows/fetch.yml`): Mondays 05:00 UTC plus
   manual dispatch. Installs the pinned Devbox environment, runs tests,
   builds the fetcher from the checked-out commit, runs it, and commits
-  changed `docs/data/` back to `main`. Building in the same job guarantees
+  changed `data/` back to `main`, then dispatches `pages.yml` (token pushes
+  don't trigger push workflows). Building in the same job guarantees
   the fetch always uses the latest binary from `main`.
 - **`ci`** (`ci.yml`): tests + build on pushes/PRs.
 - **`release`** (`release.yml`): pushing a `v*` tag builds
@@ -80,27 +80,28 @@ are spaced ≥ 200 ms apart across 2 workers, with retry and 429 handling
   runs, for local use without a Go toolchain:
 
   ```sh
-  ./room-finder -out docs/data            # from a repo checkout
+  ./room-finder -out data                 # from a repo checkout
   ./room-finder -version                  # prints build version
   ```
 
-- **GitHub Pages:** served from the `main` branch's `docs/` folder, so the
-  weekly data commit is the deployment. (Private repositories need a paid
-  GitHub plan for Pages; make the repo public or enable Pages accordingly.)
+- **`pages`** (`pages.yml`): assembles the deployed site from `public/`
+  (at the web root) plus `data/` (`_site/data/`) and deploys it as a
+  GitHub Pages artifact. Enable once in repo settings: Settings → Pages →
+  Source: *GitHub Actions*. (Private repositories need a paid GitHub plan
+  for Pages; make the repo public or enable Pages accordingly.)
 
 ## Layout
 
 | Path | What |
 |---|---|
-| `cmd/room-finder/` | Fetcher CLI (flags, orchestration entry) |
-| `internal/tiss/` | TISS JSF client: session, ViewState, parsing, schedule checks |
-| `internal/fetch/` | Horizon fetching, span conversion, atomic JSON publish |
-| `docs/` | Static site: `index.html`, Alpine app (`app.js`, vendored `alpine.min.js`), `data/` (generated) |
+| `fetcher/` | Go fetcher: CLI entry (`main.go`), TISS client (`tiss/`), horizon fetching + atomic JSON publish (`fetch/`) |
+| `public/` | Static site: `index.html`, Alpine app (`app.js`, vendored `alpine.min.js`), `styles.css` |
+| `data/` | Generated room JSON: `index.json` + `buildings/<CODE>.json` (committed weekly by CI) |
 | `devbox.json` / `devbox.lock` | Pinned dev/CI environment |
 
 ## Data schema
 
-`docs/data/index.json`:
+`data/index.json`:
 
 ```json
 {
@@ -114,7 +115,7 @@ are spaced ≥ 200 ms apart across 2 workers, with retry and 429 handling
 }
 ```
 
-`docs/data/buildings/AA.json` — one file per building (loaded lazily):
+`data/buildings/AA.json` — one file per building (loaded lazily):
 
 ```json
 {

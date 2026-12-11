@@ -36,13 +36,13 @@ repos:
         types: [go]
 
       - id: node-check-app-js
-        name: node --check docs/app.js
+        name: node --check public/app.js
         entry: node --check
         language: system
-        files: ^docs/app\.js$
+        files: ^public/app\.js$
 
       - id: validate-data-json
         name: validate generated JSON (jq)
         entry: bash -c 'jq -e . "$@" >/dev/null' --
         language: system
-        files: ^docs/data/.*\.json$
+        files: ^data/.*\.json$

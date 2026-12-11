@@ -13,7 +13,7 @@ import (
 
 	_ "time/tzdata"
 
-	"tu-wien-free-room-finder/internal/tiss"
+	"tu-wien-free-room-finder/fetcher/tiss"
 )
 
 // Config controls a fetch run. Function fields are injectable for tests;
@@ -146,7 +146,7 @@ func Run(ctx context.Context, cfg Config) (Result, error) {
 	}
 	outDir := cfg.OutDir
 	if outDir == "" {
-		outDir = "docs/data"
+		outDir = "data"
 	}
 	now := cfg.Now
 	if now.IsZero() {

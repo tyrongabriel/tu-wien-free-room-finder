@@ -15,14 +15,14 @@
         "GOTOOLCHAIN=local go test ./..."
       ],
       "build": [
-        "CGO_ENABLED=0 GOTOOLCHAIN=local go build -trimpath -o room-finder ./cmd/room-finder"
+        "CGO_ENABLED=0 GOTOOLCHAIN=local go build -trimpath -o room-finder ./fetcher"
       ],
       "fetch": [
-        "./room-finder -out docs/data"
+        "./room-finder -out data"
       ],
       "validate": [
-        "jq -e . docs/data/index.json >/dev/null",
-        "jq -e . docs/data/buildings/*.json >/dev/null"
+        "jq -e . data/index.json >/dev/null",
+        "jq -e . data/buildings/*.json >/dev/null"
       ],
       "checks": [
         "prek run --all-files"

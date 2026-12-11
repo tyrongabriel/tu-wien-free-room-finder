@@ -11,8 +11,8 @@ import (
 
 	_ "time/tzdata"
 
-	"tu-wien-free-room-finder/internal/fetch"
-	"tu-wien-free-room-finder/internal/tiss"
+	"tu-wien-free-room-finder/fetcher/fetch"
+	"tu-wien-free-room-finder/fetcher/tiss"
 )
 
 var version = "dev"
@@ -28,7 +28,7 @@ func main() {
 		onlyBuildings  string
 		showVersion    bool
 	)
-	flag.StringVar(&out, "out", "docs/data", "output directory")
+	flag.StringVar(&out, "out", "data", "output directory")
 	flag.IntVar(&workers, "workers", 2, "number of room-check workers")
 	flag.DurationVar(&throttle, "throttle", 200*time.Millisecond, "minimum interval between request starts (e.g. 200ms)")
 	flag.IntVar(&days, "days", 30, "horizon length in days, starting today (Europe/Vienna)")

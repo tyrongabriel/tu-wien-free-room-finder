@@ -12,7 +12,7 @@ import (
 
 	_ "time/tzdata"
 
-	"tu-wien-free-room-finder/internal/tiss"
+	"tu-wien-free-room-finder/fetcher/tiss"
 )
 
 func mustTime(s string) time.Time {

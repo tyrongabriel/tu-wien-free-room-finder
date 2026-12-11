@@ -2,4 +2,4 @@
 # Go build output (devbox run build)
 /room-finder
 # Fetcher staging area (atomically renamed into place on publish)
-docs/.staging-*
+data/.staging-*

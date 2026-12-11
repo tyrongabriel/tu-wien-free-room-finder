@@ -3,6 +3,11 @@
 
   const TIME_ZONE = "Europe/Vienna";
 
+  // Deployed site root contains data/ next to index.html (Pages workflow
+  // assembles public/ + data/); locally the repo root is served and the
+  // page lives under /public/, so data/ is one level up.
+  const DATA_BASE = window.location.pathname.includes("/public/") ? "../data/" : "data/";
+
   const VIENNA_FORMATTER = new Intl.DateTimeFormat("en-GB", {
     timeZone: TIME_ZONE,
     hourCycle: "h23",
@@ -623,7 +628,7 @@ document.addEventListener("alpine:init", () => {
         this.loadingIndex = true;
         this.indexError = "";
         try {
-          const response = await fetch("data/index.json");
+          const response = await fetch(`${DATA_BASE}index.json`);
           if (!response.ok) {
             throw new Error(`HTTP ${response.status}`);
           }
@@ -701,7 +706,8 @@ document.addEventListener("alpine:init", () => {
 
         const meta = (this.buildings || []).find((building) => building.code === code);
         const file = meta && meta.file ? String(meta.file) : `buildings/${code}.json`;
-        const path = file.startsWith("data/") ? file : `data/${file.replace(/^\/+/, "")}`;
+        const cleanFile = file.replace(/^\/+/, "").replace(/^(\.\.\/)+/, "").replace(/^data\//, "");
+        const path = `${DATA_BASE}${cleanFile}`;
 
         try {
           const response = await fetch(path);

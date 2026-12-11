@@ -5,7 +5,7 @@ import (
 	"sort"
 	"time"
 
-	"tu-wien-free-room-finder/internal/tiss"
+	"tu-wien-free-room-finder/fetcher/tiss"
 )
 
 // Span is a [start,end,type] epoch-second interval marshaled as a JSON array.

@@ -1,0 +1,53 @@
+name: pages
+
+# Assembles the deployed site from public/ + data/ and publishes it via
+# GitHub Pages (repo Settings → Pages → Source: GitHub Actions).
+# weekly-fetch dispatches this workflow after committing fresh data,
+# because token-pushed commits do not trigger push workflows.
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "public/**"
+      - "data/**"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Assemble site (public/ at root, data/ alongside)
+        run: |
+          mkdir -p _site
+          cp -r public/. _site/
+          cp -r data _site/data
+          test -f _site/index.html
+          test -f _site/data/index.json
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4
