@@ -37,10 +37,11 @@
     partly: "partly roomTUlearn",
     none: "No TISS occupancy",
   };
+  // DaisyUI badge modifiers (styles.css no longer defines badge classes).
   const TIER_BADGE_CLASS = {
-    full: "room-tu-learn",
-    partly: "room-tu-learn-partly",
-    none: "",
+    full: "badge-success",
+    partly: "badge-warning",
+    none: "badge-outline",
   };
 
   function pad2(value) {
@@ -87,14 +88,122 @@
     );
   }
 
-  function defaultWallRange() {
+  function todayViennaIso() {
     const parts = viennaParts(new Date());
-    // Wall-clock arithmetic via UTC components: Date.UTC normalizes overflow
-    // (e.g. hour 24, month ends), which keeps the +1h / +3h result sensible.
-    const startMs = Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour + 1, 0, 0, 0);
-    const endMs = Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour + 3, 0, 0, 0);
-    return { start: formatWallFromUtcMs(startMs), end: formatWallFromUtcMs(endMs) };
+    return `${padYear(parts.year)}-${pad2(parts.month)}-${pad2(parts.day)}`;
   }
+
+  function defaultDayRange() {
+    const parts = viennaParts(new Date());
+    // Default interval: now → now+2h, rounded down to the full hour.
+    // Wall-clock arithmetic via UTC components: Date.UTC normalizes overflow.
+    const startMs = Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour, 0, 0, 0);
+    const endMs = Date.UTC(parts.year, parts.month - 1, parts.day, parts.hour + 2, 0, 0, 0);
+    const start = formatWallFromUtcMs(startMs);
+    const end = formatWallFromUtcMs(endMs);
+    if (start.slice(0, 10) !== end.slice(0, 10)) {
+      // Late evening: the 2h window would cross midnight. Offer the part
+      // after midnight on the next day instead of a multi-day interval.
+      return { day: end.slice(0, 10), startTime: "00:00", endTime: end.slice(11, 16) };
+    }
+    return { day: start.slice(0, 10), startTime: start.slice(11, 16), endTime: end.slice(11, 16) };
+  }
+
+  function isValidDayParam(value) {
+    return (
+      /^\d{4}-\d{2}-\d{2}$/.test(value || "") &&
+      Number.isFinite(viennaWallToEpochSec(`${value}T00:00`))
+    );
+  }
+
+  function isValidTimeParam(value) {
+    return /^([01]\d|2[0-3]):[0-5]\d$/.test(value || "");
+  }
+
+  const THEME_STORAGE_KEY = "room-finder-theme";
+
+  function storedTheme() {
+    try {
+      const value = window.localStorage.getItem(THEME_STORAGE_KEY);
+      return value === "light" || value === "dark" ? value : "system";
+    } catch (error) {
+      return "system";
+    }
+  }
+
+  // DaisyUI theme names: winter (light) / night (dark). The Alpine
+  // state stays system|light|dark; "system" resolves via the media query
+  // here (and in the inline head script) because DaisyUI themes are
+  // attribute-driven, not media-driven.
+  function resolveThemeName(value) {
+    const prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    return value === "dark" || (value !== "light" && prefersDark) ? "night" : "winter";
+  }
+
+  function applyTheme(value) {
+    try {
+      document.documentElement.dataset.theme = resolveThemeName(value);
+      if (value === "light" || value === "dark") {
+        window.localStorage.setItem(THEME_STORAGE_KEY, value);
+      } else {
+        window.localStorage.removeItem(THEME_STORAGE_KEY);
+      }
+    } catch (error) {
+      // Theme persistence is a convenience; never break the search over it.
+    }
+  }
+
+  // The native date input follows the browser UI locale (en-US in the
+  // preview Electron profile shows mm/dd/yyyy), so the visible field is a
+  // text input in de-AT numeric format (dd.mm.yyyy) backed by a hidden
+  // native picker. Internal state stays ISO yyyy-mm-dd.
+  const DAY_DISPLAY_FORMATTER = new Intl.DateTimeFormat("de-AT", {
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+  });
+
+  function formatDayDisplay(iso) {
+    const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso || "");
+    if (!match || !isValidDayParam(iso)) {
+      return "";
+    }
+    const [year, month, day] = match.slice(1).map(Number);
+    return DAY_DISPLAY_FORMATTER.format(new Date(year, month - 1, day));
+  }
+
+  function parseDayDisplay(text) {
+    const value = String(text || "").trim();
+    if (isValidDayParam(value)) {
+      return value;
+    }
+    const match = /^(\d{1,2})[.\/](\d{1,2})[.\/](\d{4})$/.exec(value);
+    if (!match) {
+      return "";
+    }
+    const [day, month, year] = match.slice(1).map(Number);
+    const iso = `${padYear(year)}-${pad2(month)}-${pad2(day)}`;
+    return isValidDayParam(iso) ? iso : "";
+  }
+
+  // Visible time fields are text inputs in 24h HH:MM (native time inputs
+  // follow the browser locale and may show AM/PM, and their picker wheel
+  // cannot be reformatted); a custom dropdown picker backs them.
+  // Internal state stays HH:MM.
+  function parseTimeDisplay(text) {
+    const match = /^(\d{1,2}):(\d{2})$/.exec(String(text || "").trim());
+    if (!match) {
+      return "";
+    }
+    const [hour, minute] = match.slice(1).map(Number);
+    if (hour > 23 || minute > 59) {
+      return "";
+    }
+    return `${pad2(hour)}:${pad2(minute)}`;
+  }
+
+  const HOUR_OPTIONS = Array.from({ length: 24 }, (_, index) => pad2(index));
+  const MINUTE_OPTIONS = Array.from({ length: 60 }, (_, index) => pad2(index));
 
   function viennaWallToEpochSec(value) {
     const match = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/.exec(value || "");
@@ -129,7 +238,7 @@
       return NaN;
     }
 
-    // Iterative offset method (like the prototype server): guess UTC, find
+    // Iterative offset method: guess UTC, find
     // the Vienna wall time that guess represents, adjust; twice is enough.
     let timestamp = wallMs;
     for (let iteration = 0; iteration < 2; iteration += 1) {
@@ -220,14 +329,91 @@
     return cursor >= queryEnd ? "full" : "partly";
   }
 
-  document.addEventListener("alpine:init", () => {
+    // Search folding for the building combobox: typing "gusshaus", "gußhaus"
+  // or "guss" should all find "Gußhausstraße"; likewise "grun" and "gruen"
+  // should find "grün". Compare several folded variants on both sides.
+  function searchVariants(value) {
+    const lower = String(value || "").toLowerCase();
+    const expanded = lower
+      .replace(/ß/g, "ss")
+      .replace(/ä/g, "ae")
+      .replace(/ö/g, "oe")
+      .replace(/ü/g, "ue");
+    const stripped = lower
+      .replace(/ß/g, "ss")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "");
+    return [lower, expanded, stripped];
+  }
+
+  function matchesBuildingQuery(building, query) {
+    const tokens = String(query || "")
+      .toLowerCase()
+      .split(/\s+/)
+      .filter(Boolean);
+    if (tokens.length === 0) {
+      return true;
+    }
+    const haystacks = searchVariants(`${building.code || ""} ${building.name || ""}`);
+    return tokens.every((token) =>
+      searchVariants(token).some((variant) => haystacks.some((haystack) => haystack.includes(variant))),
+    );
+  }
+
+document.addEventListener("alpine:init", () => {
     const params = new URLSearchParams(window.location.search);
-    const defaults = defaultWallRange();
+    const defaults = defaultDayRange();
+
+    // Current URL shape: ?date=YYYY-MM-DD&start=HH:MM&end=HH:MM (one day).
+    // Legacy links used full datetime-local start/end values; accept those
+    // too, taking the day and times from the start value.
+    let day = defaults.day;
+    let startTime = defaults.startTime;
+    let endTime = defaults.endTime;
+
+    const dateParam = params.get("date");
+    if (isValidDayParam(dateParam)) {
+      day = dateParam;
+    }
 
     const startParam = params.get("start");
     const endParam = params.get("end");
-    const start = startParam && Number.isFinite(viennaWallToEpochSec(startParam)) ? startParam : defaults.start;
-    const end = endParam && Number.isFinite(viennaWallToEpochSec(endParam)) ? endParam : defaults.end;
+    if (startParam && startParam.includes("T")) {
+      if (Number.isFinite(viennaWallToEpochSec(startParam))) {
+        day = startParam.slice(0, 10);
+        startTime = startParam.slice(11, 16);
+      }
+      if (
+        endParam &&
+        endParam.includes("T") &&
+        endParam.slice(0, 10) === day &&
+        Number.isFinite(viennaWallToEpochSec(endParam))
+      ) {
+        endTime = endParam.slice(11, 16);
+      }
+    } else {
+      if (isValidTimeParam(startParam)) {
+        startTime = startParam;
+      }
+      if (isValidTimeParam(endParam)) {
+        endTime = endParam;
+      }
+    }
+
+    const initialTheme = storedTheme();
+
+    // Seed validity from the URL so the validation hint is correct on first
+    // paint for shared links with an invalid range (x-show otherwise races
+    // the first recompute, which only runs after the index loads).
+    const initialStartSec = viennaWallToEpochSec(`${day}T${startTime}`);
+    const initialEndSec = viennaWallToEpochSec(`${day}T${endTime}`);
+    const initialRangeInvalid =
+      !Number.isFinite(initialStartSec) ||
+      !Number.isFinite(initialEndSec) ||
+      initialEndSec <= initialStartSec;
+
+    const initialDayDisplay = formatDayDisplay(day);
+    const initialCalendarCursor = isValidDayParam(day) ? day : todayViennaIso();
 
     const minCapacityParam = params.get("minCapacity");
     const parsedMinCapacity = minCapacityParam === null ? 0 : Number(minCapacityParam);
@@ -245,8 +431,25 @@
     Alpine.data("roomSearch", () => ({
       buildings: [],
       buildingCode: "",
-      start: start,
-      end: end,
+      buildingQuery: "",
+      buildingOpen: false,
+      buildingDirty: false,
+      buildingHighlight: 0,
+      day: day,
+      dayDisplay: initialDayDisplay,
+      dayDisplayInvalid: false,
+      dayPickerOpen: false,
+      calendarCursor: initialCalendarCursor,
+      themeOpen: false,
+      startTime: startTime,
+      endTime: endTime,
+      startTimeDisplay: startTime,
+      endTimeDisplay: endTime,
+      startPickerOpen: false,
+      endPickerOpen: false,
+      hourOptions: HOUR_OPTIONS,
+      minuteOptions: MINUTE_OPTIONS,
+      theme: initialTheme,
       minCapacity: minCapacity,
       tuLearnFullOnly: tuLearnFullOnly,
       text: text,
@@ -272,12 +475,16 @@
 
       queryStartSec: NaN,
       queryEndSec: NaN,
-      rangeInvalid: false,
+      rangeInvalid: initialRangeInvalid,
       outOfCoverage: false,
       holidayInRange: false,
 
       init() {
         this.$watch("buildingCode", (value) => {
+          const label = this.buildingLabel(value);
+          if (label && label !== this.buildingQuery) {
+            this.buildingQuery = label;
+          }
           this.syncUrl();
           if (value) {
             this.loadBuilding(value);
@@ -285,11 +492,53 @@
             this.recompute();
           }
         });
-        this.$watch("start", () => {
+        this.$watch("day", () => {
+          const formatted = formatDayDisplay(this.day);
+          if (formatted && formatted !== this.dayDisplay) {
+            this.dayDisplay = formatted;
+          }
           this.syncUrl();
           this.recompute();
         });
-        this.$watch("end", () => {
+        this.$watch("dayDisplay", () => {
+          const iso = parseDayDisplay(this.dayDisplay);
+          this.dayDisplayInvalid = !iso;
+          if (iso && iso !== this.day) {
+            this.day = iso; // the day watcher above reformats and recomputes
+            return;
+          }
+          this.syncUrl();
+          this.recompute();
+        });
+        this.$watch("startTime", () => {
+          if (this.startTimeDisplay !== this.startTime) {
+            this.startTimeDisplay = this.startTime;
+          }
+          this.syncUrl();
+          this.recompute();
+        });
+        this.$watch("startTimeDisplay", () => {
+          const parsed = parseTimeDisplay(this.startTimeDisplay);
+          if (parsed && parsed !== this.startTime) {
+            this.startTime = parsed; // startTime watcher syncs + recomputes
+            return;
+          }
+          this.syncUrl();
+          this.recompute();
+        });
+        this.$watch("endTime", () => {
+          if (this.endTimeDisplay !== this.endTime) {
+            this.endTimeDisplay = this.endTime;
+          }
+          this.syncUrl();
+          this.recompute();
+        });
+        this.$watch("endTimeDisplay", () => {
+          const parsed = parseTimeDisplay(this.endTimeDisplay);
+          if (parsed && parsed !== this.endTime) {
+            this.endTime = parsed;
+            return;
+          }
           this.syncUrl();
           this.recompute();
         });
@@ -306,6 +555,32 @@
           this.recompute();
         });
 
+        // Advanced filters: expanded on lg screens, collapsed below.
+        // Keeping the native open state in sync avoids forcing a closed
+        // <details> open via CSS (which assistive tech ignores).
+        try {
+          const syncAdvanced = () => {
+            const details = document.querySelector("#advanced-details");
+            if (details) {
+              details.open = window.matchMedia("(min-width: 1024px)").matches;
+            }
+          };
+          syncAdvanced();
+          window
+            .matchMedia("(min-width: 1024px)")
+            .addEventListener("change", syncAdvanced);
+        } catch (error) {}
+
+        // Follow OS theme changes while in "system" mode.
+        try {
+          const media = window.matchMedia("(prefers-color-scheme: dark)");
+          media.addEventListener("change", () => {
+            if (this.theme === "system") {
+              applyTheme("system");
+            }
+          });
+        } catch (error) {}
+
         this.loadIndex();
       },
 
@@ -315,11 +590,16 @@
           if (this.buildingCode) {
             next.set("building", this.buildingCode);
           }
-          if (this.start) {
-            next.set("start", this.start);
+          if (isValidDayParam(this.day)) {
+            next.set("date", this.day);
           }
-          if (this.end) {
-            next.set("end", this.end);
+          const startParam = parseTimeDisplay(this.startTimeDisplay);
+          if (startParam) {
+            next.set("start", startParam);
+          }
+          const endParam = parseTimeDisplay(this.endTimeDisplay);
+          if (endParam) {
+            next.set("end", endParam);
           }
           const capacity = Number(this.minCapacity);
           if (Number.isFinite(capacity) && capacity > 0) {
@@ -459,9 +739,189 @@
         }
       },
 
+      buildingLabel(code) {
+        const building = (this.buildings || []).find((entry) => entry.code === code);
+        return building ? String(building.name || building.code || "") : "";
+      },
+
+      // Opening the combobox (click/focus) lists every building with the
+      // current one highlighted; only once the user actually types does
+      // the list switch to search hits. Closing without selecting (Escape,
+      // click outside, blur) restores the selected building's label.
+      openBuildingList() {
+        this.buildingOpen = true;
+        this.buildingDirty = false;
+        const index = (this.buildings || []).findIndex((building) => building.code === this.buildingCode);
+        this.buildingHighlight = index >= 0 ? index : 0;
+      },
+
+      closeBuildingList() {
+        this.buildingOpen = false;
+        this.buildingDirty = false;
+        const label = this.buildingLabel(this.buildingCode);
+        if (label) {
+          this.buildingQuery = label;
+        }
+      },
+
+      filteredBuildings() {
+        if (!this.buildingDirty) {
+          return this.buildings || [];
+        }
+        return (this.buildings || []).filter((building) =>
+          matchesBuildingQuery(building, this.buildingQuery),
+        );
+      },
+
+      selectBuilding(code) {
+        this.buildingOpen = false;
+        this.buildingDirty = false;
+        this.buildingQuery = this.buildingLabel(code);
+        this.buildingCode = code; // watcher syncs URL and loads the building
+      },
+
+      setTheme(value) {
+        this.theme = value === "light" || value === "dark" ? value : "system";
+        applyTheme(this.theme);
+        this.closeThemeMenu(true);
+      },
+
+      closeThemeMenu(refocus) {
+        this.themeOpen = false;
+        if (refocus) {
+          const trigger = document.querySelector("#theme-trigger");
+          if (trigger) {
+            trigger.focus();
+          }
+        }
+      },
+
+      activeAdvancedCount() {
+        const capacity = Number(this.minCapacity);
+        return (Number.isFinite(capacity) && capacity > 0 ? 1 : 0) + (this.tuLearnFullOnly ? 1 : 0);
+      },
+
+      clearAdvanced() {
+        this.minCapacity = 0;
+        this.tuLearnFullOnly = false;
+      },
+
+      clearFilters() {
+        this.text = "";
+        this.clearAdvanced();
+      },
+
+      themeLabel() {
+        return this.theme === "light" ? "Light" : this.theme === "dark" ? "Dark" : "System";
+      },
+
+      // Custom 24h time picker: native time pickers follow the browser
+      // locale (AM/PM in en-US) and cannot be reformatted via HTML/CSS/JS.
+      timePart(which, part) {
+        const parsed = parseTimeDisplay(which === "start" ? this.startTimeDisplay : this.endTimeDisplay) || "00:00";
+        return part === "hour" ? parsed.slice(0, 2) : parsed.slice(3, 5);
+      },
+
+      setTimePart(which, part, value) {
+        const key = which === "start" ? "startTimeDisplay" : "endTimeDisplay";
+        const current = parseTimeDisplay(this[key]) || "00:00";
+        const [hour, minute] = current.split(":");
+        this[key] = part === "hour" ? `${value}:${minute}` : `${hour}:${value}`;
+        if (part === "minute") {
+          if (which === "start") {
+            this.startPickerOpen = false;
+          } else {
+            this.endPickerOpen = false;
+          }
+        }
+      },
+
+      toggleTimePicker(which) {
+        if (which === "start") {
+          this.startPickerOpen = !this.startPickerOpen;
+          this.endPickerOpen = false;
+          if (this.startPickerOpen) {
+            this.scrollTimePicker("start");
+          }
+        } else {
+          this.endPickerOpen = !this.endPickerOpen;
+          this.startPickerOpen = false;
+          if (this.endPickerOpen) {
+            this.scrollTimePicker("end");
+          }
+        }
+      },
+
+      scrollTimePicker(which) {
+        const current = parseTimeDisplay(which === "start" ? this.startTimeDisplay : this.endTimeDisplay) || "00:00";
+        const [hour, minute] = current.split(":");
+        setTimeout(() => {
+          const center = (containerId, itemId) => {
+            const container = document.querySelector(`#${containerId}`);
+            const item = document.querySelector(`#${itemId}`);
+            if (container && item) {
+              container.scrollTop = Math.max(item.offsetTop - container.clientHeight / 2 + item.clientHeight / 2, 0);
+            }
+          };
+          center(`${which}-hours`, `${which}-hour-${hour}`);
+          center(`${which}-minutes`, `${which}-minute-${minute}`);
+        }, 60);
+      },
+
+      // Custom Monday-first calendar (native date pickers start the week
+      // on Sunday in Chromium en-US and cannot be reformatted).
+      toggleDayPicker() {
+        this.dayPickerOpen = !this.dayPickerOpen;
+        if (this.dayPickerOpen) {
+          this.calendarCursor = isValidDayParam(this.day) ? this.day : todayViennaIso();
+        }
+      },
+
+      shiftCalendarMonth(delta) {
+        const [year, month] = this.calendarCursor.split("-").map(Number);
+        const date = new Date(Date.UTC(year, month - 1 + delta, 1));
+        this.calendarCursor = `${padYear(date.getUTCFullYear())}-${pad2(date.getUTCMonth() + 1)}-01`;
+      },
+
+      calendarMonthLabel() {
+        const [year, month] = this.calendarCursor.split("-").map(Number);
+        return new Intl.DateTimeFormat("de-AT", { month: "long", year: "numeric" }).format(
+          new Date(year, month - 1, 1),
+        );
+      },
+
+      calendarCells() {
+        const [year, month] = this.calendarCursor.split("-").map(Number);
+        const first = new Date(Date.UTC(year, month - 1, 1));
+        const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
+        // Monday-first offset: JS weekday Sunday=0 → Monday=0..Sunday=6
+        const lead = (first.getUTCDay() + 6) % 7;
+        const total = Math.ceil((lead + daysInMonth) / 7) * 7;
+        const startMs = Date.UTC(year, month - 1, 1 - lead);
+        const today = todayViennaIso();
+        const cells = [];
+        for (let index = 0; index < total; index += 1) {
+          const date = new Date(startMs + index * 24 * 60 * 60 * 1000);
+          const iso = `${padYear(date.getUTCFullYear())}-${pad2(date.getUTCMonth() + 1)}-${pad2(date.getUTCDate())}`;
+          cells.push({
+            iso,
+            dayNum: date.getUTCDate(),
+            inMonth: date.getUTCMonth() === month - 1,
+            isToday: iso === today,
+            isSelected: iso === this.day,
+          });
+        }
+        return cells;
+      },
+
+      selectCalendarDay(iso) {
+        this.day = iso; // day watcher updates the dd.mm.yyyy field + results
+        this.dayPickerOpen = false;
+      },
+
       recompute() {
-        const queryStart = viennaWallToEpochSec(this.start || "");
-        const queryEnd = viennaWallToEpochSec(this.end || "");
+        const queryStart = viennaWallToEpochSec(`${this.day || ""}T${parseTimeDisplay(this.startTimeDisplay)}`);
+        const queryEnd = viennaWallToEpochSec(`${this.day || ""}T${parseTimeDisplay(this.endTimeDisplay)}`);
         this.queryStartSec = queryStart;
         this.queryEndSec = queryEnd;
 
@@ -579,15 +1039,43 @@
         return count > 0 ? `${count} room(s) could not be checked and are omitted.` : "";
       },
 
+      // CET in winter, CEST in summer — derived from the Vienna UTC offset
+      // at midday on the selected day (Intl's short zone name is not
+      // consistently CET/CEST across environments; it may give GMT+1).
+      timezoneAbbrev() {
+        const noonSec = isValidDayParam(this.day)
+          ? viennaWallToEpochSec(`${this.day}T12:00`)
+          : NaN;
+        const date = new Date((Number.isFinite(noonSec) ? noonSec : Math.floor(Date.now() / 1000)) * 1000);
+        const parts = viennaParts(date);
+        const represented = utcFromParts(
+          parts.year,
+          parts.month,
+          parts.day,
+          parts.hour,
+          parts.minute,
+          parts.second,
+        );
+        const offsetSec = Math.round((represented - date.getTime()) / 1000);
+        if (offsetSec === 3600) {
+          return "CET";
+        }
+        if (offsetSec === 7200) {
+          return "CEST";
+        }
+        const sign = offsetSec >= 0 ? "+" : "-";
+        return `GMT${sign}${Math.abs(offsetSec) / 3600}`;
+      },
+
       coverageText() {
-        return `Room data generated ${this.generatedLabel} · covers until ${this.horizonEndLabel}.`;
+        return `Data generated ${this.generatedLabel} · valid until ${this.horizonEndLabel}.`;
       },
 
       validationHintText() {
         if (!Number.isFinite(this.queryStartSec) || !Number.isFinite(this.queryEndSec)) {
-          return "Please choose a valid start and end time.";
+          return "Please choose a valid day and time range.";
         }
-        return "End must be later than start.";
+        return "‘To’ must be later than ‘From’.";
       },
 
       outOfCoverageText() {
@@ -611,6 +1099,7 @@
           this.indexLoaded &&
           !this.loadingBuilding &&
           !this.rangeInvalid &&
+          !this.dayDisplayInvalid &&
           !this.outOfCoverage &&
           !this.buildingError &&
           this.buildingCode &&
@@ -631,11 +1120,17 @@
         if (!this.indexLoaded) {
           return "Loading building data…";
         }
-        if (this.rangeInvalid || this.outOfCoverage) {
+        if (this.dayDisplayInvalid || this.rangeInvalid || this.outOfCoverage) {
           return "";
         }
         if (this.buildingCode && this.loadedBuildingCode === this.buildingCode) {
-          return `${this.results.length} of ${this.rooms.length} rooms in this building are free for the selected interval.`;
+          const filtered =
+            String(this.text || "").trim() ||
+            (Number(this.minCapacity) > 0) ||
+            this.tuLearnFullOnly;
+          return filtered
+            ? `${this.results.length} room(s) match`
+            : `${this.results.length} of ${this.rooms.length} rooms free`;
         }
         return "";
       },

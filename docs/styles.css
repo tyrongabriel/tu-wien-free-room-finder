@@ -1,345 +1,83 @@
-:root {
-  color-scheme: light dark;
-  --page: #f5f7fb;
-  --surface: #ffffff;
-  --text: #172033;
-  --muted: #5b6474;
-  --border: #d7dce5;
-  --accent: #0057b8;
-  --accent-strong: #003f88;
-  --success: #0b6b3a;
-  --success-bg: #e4f5eb;
-  --warning: #7a4d00;
-  --warning-bg: #fff3d6;
-  --error: #a11919;
-  --error-bg: #fdeaea;
-  --info-bg: #e8f1fc;
-  --shadow: 0 0.4rem 1.4rem rgb(23 32 51 / 8%);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --page: #10141c;
-    --surface: #181e29;
-    --text: #edf1f8;
-    --muted: #aab4c5;
-    --border: #323c4d;
-    --accent: #7ab5ff;
-    --accent-strong: #a8ceff;
-    --success: #8fe0b5;
-    --success-bg: #153c29;
-    --warning: #ffd58a;
-    --warning-bg: #423314;
-    --error: #ff9e9e;
-    --error-bg: #461d1d;
-    --info-bg: #1a2a44;
-    --shadow: none;
-  }
-}
-
-* {
-  box-sizing: border-box;
-}
+/* Small custom layer on top of Tailwind + DaisyUI (CDN):
+   - Advanced filters: native <details> collapsed on mobile; JS opens it on
+     lg screens (and the summary is hidden there), so semantics stay correct
+   - Form label treatment, chevron rotation, fixed mobile table layout
+   Most styling lives in the Tailwind/DaisyUI classes in index.html. */
 
 [x-cloak] {
   display: none !important;
 }
 
-body {
-  margin: 0;
-  background: var(--page);
-  color: var(--text);
-  font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-  line-height: 1.5;
-}
-
-.page-header,
-main {
-  width: min(100% - 2rem, 80rem);
-  margin-inline: auto;
-}
-
-.page-header {
-  padding-block: 2rem 1rem;
-}
-
-h1,
-h2 {
-  line-height: 1.2;
-}
-
-h1 {
-  margin-bottom: 0.4rem;
-}
-
-.page-header p {
-  margin: 0;
-  color: var(--muted);
-}
-
-.search-form {
-  display: grid;
-  grid-template-columns: repeat(12, 1fr);
-  gap: 1rem;
-  align-items: end;
-  padding: 1.25rem;
-  border: 1px solid var(--border);
-  border-radius: 0.75rem;
-  background: var(--surface);
-  box-shadow: var(--shadow);
-}
-
-.field {
-  display: grid;
-  gap: 0.35rem;
-}
-
-.field-building,
-.field-datetime {
-  grid-column: span 4;
-}
-
-.field-min-capacity {
-  grid-column: span 3;
-}
-
-.field-search {
-  grid-column: span 5;
-}
-
-.field-check {
-  grid-column: span 4;
-  align-self: end;
-  padding-bottom: 0.55rem;
-}
-
-label {
-  font-weight: 650;
-}
-
-.check-field {
-  display: flex;
-  gap: 0.5rem;
-  align-items: flex-start;
+.form-control .label-text {
+  font-size: 0.8rem;
   font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  opacity: 0.75;
+}
+
+.advanced > summary {
+  list-style: none;
   cursor: pointer;
 }
 
-.check-field input[type="checkbox"] {
-  width: 1.15rem;
-  height: 1.15rem;
-  min-height: 0;
-  margin-top: 0.2rem;
-  flex: 0 0 auto;
-  accent-color: var(--accent);
+.advanced > summary::-webkit-details-marker {
+  display: none;
 }
 
-select,
-input,
-button {
-  min-height: 2.75rem;
-  border: 1px solid var(--border);
-  border-radius: 0.45rem;
-  font: inherit;
+.advanced[open] > summary .chevron {
+  transform: rotate(180deg);
 }
 
-select,
-input {
-  width: 100%;
-  padding: 0.55rem 0.7rem;
-  background: var(--surface);
-  color: var(--text);
+.advanced-body {
+  display: none;
 }
 
-button {
-  padding: 0.55rem 1rem;
-  background: var(--accent);
-  color: #ffffff;
-  border-color: transparent;
-  cursor: pointer;
-  font-weight: 650;
+.advanced[open] .advanced-body {
+  display: grid;
 }
 
-button:hover:not(:disabled) {
-  background: var(--accent-strong);
-}
-
-button.secondary {
-  background: transparent;
-  color: var(--text);
-  border-color: var(--border);
-}
-
-button:disabled {
-  cursor: not-allowed;
-  opacity: 0.55;
-}
-
-.retry-button {
-  min-height: 2rem;
-  margin-left: 0.75rem;
-  padding: 0.25rem 0.75rem;
-}
-
-.time-note {
-  grid-column: 1 / -1;
-  margin: -0.25rem 0 0;
-  color: var(--muted);
-  font-size: 0.92rem;
-}
-
-.status,
-.empty,
-.disclaimer {
-  margin-block: 1rem;
-}
-
-.status {
-  min-height: 1.5rem;
-  color: var(--muted);
-}
-
-.banner {
-  margin-block: 1rem;
-  padding: 0.75rem 1rem;
-  border: 1px solid var(--border);
-  border-radius: 0.5rem;
-}
-
-.banner-info {
-  background: var(--info-bg);
-  color: var(--text);
-}
-
-.banner-warning {
-  background: var(--warning-bg);
-  color: var(--warning);
-}
-
-.banner-error {
-  background: var(--error-bg);
-  color: var(--error);
-}
-
-.warning-text {
-  color: var(--warning);
-  font-weight: 650;
-}
-
-.error {
-  background: var(--error-bg);
-  color: var(--error);
-}
-
-.warning {
-  background: var(--warning-bg);
-  color: var(--warning);
-}
-
-.summary {
-  color: var(--muted);
-}
-
-.table-wrap {
-  overflow-x: auto;
-  border: 1px solid var(--border);
-  border-radius: 0.75rem;
-  background: var(--surface);
-  box-shadow: var(--shadow);
-}
-
-table {
-  width: 100%;
-  min-width: 62rem;
-  border-collapse: collapse;
-  text-align: left;
-}
-
-th,
-td {
-  padding: 0.75rem 0.85rem;
-  border-bottom: 1px solid var(--border);
-  vertical-align: top;
-}
-
-th {
-  background: color-mix(in srgb, var(--surface) 85%, var(--accent) 15%);
-  font-size: 0.9rem;
-}
-
-tbody tr:last-child td {
-  border-bottom: 0;
-}
-
-.badge {
-  display: inline-block;
-  padding: 0.2rem 0.5rem;
-  border-radius: 999px;
-  background: var(--success-bg);
-  color: var(--success);
-  font-size: 0.85rem;
-  font-weight: 650;
-  white-space: nowrap;
-}
-
-.badge.room-tu-learn {
-  background: color-mix(in srgb, var(--accent) 16%, transparent);
-  color: var(--accent-strong);
-}
-
-.badge.room-tu-learn-partly {
-  background: var(--warning-bg);
-  color: var(--warning);
-}
-
-.links {
-  display: flex;
-  flex-direction: column;
-  gap: 0.25rem;
-}
-
-a {
-  color: var(--accent);
-}
-
-.disclaimer {
-  color: var(--muted);
-  font-size: 0.92rem;
-}
-
-@media (max-width: 64rem) {
-  .field-building {
-    grid-column: span 12;
+@media (max-width: 39.9375rem) {
+  table {
+    table-layout: fixed;
   }
 
-  .field-datetime {
-    grid-column: span 6;
+  /* Room | Seats | Availability | Links (Address/Booking hidden on mobile;
+     the address still shows as a sub-line in the Room cell) */
+  th:nth-child(1),
+  td:nth-child(1) {
+    width: 38%;
   }
 
-  .field-min-capacity {
-    grid-column: span 4;
+  th:nth-child(2),
+  td:nth-child(2) {
+    width: 12%;
   }
 
-  .field-search {
-    grid-column: span 8;
+  th:nth-child(5),
+  td:nth-child(5) {
+    width: 26%;
   }
 
-  .field-check {
-    grid-column: span 12;
-  }
-}
-
-@media (max-width: 52rem) {
-  .search-form {
-    grid-template-columns: 1fr;
+  th:nth-child(6),
+  td:nth-child(6) {
+    width: 24%;
   }
 
-  .field-building,
-  .field-datetime,
-  .field-min-capacity,
-  .field-search,
-  .field-check,
-  .time-note {
-    grid-column: 1;
+  td .badge {
+    /* DaisyUI badges have a fixed height; if the label wraps (e.g.
+       "No TISS occupancy" in the narrow Availability column) the text
+       would overflow the pill. Let the pill grow with its content. */
+    height: auto;
+    min-height: 1.25rem;
+    max-width: 100%;
+    padding-top: 0.2rem;
+    padding-bottom: 0.2rem;
+    line-height: 1.15;
+    text-align: center;
+    white-space: normal;
+    font-size: 0.7rem;
+    padding-left: 0.35rem;
+    padding-right: 0.35rem;
   }
 }

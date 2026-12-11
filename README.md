@@ -16,7 +16,7 @@ week old; the page shows when it was generated and until when it is valid.
 ```
 TISS ──weekly──▶ room-finder (Go) ──▶ docs/data/index.json
                                       docs/data/buildings/<CODE>.json
-static page (Alpine.js, vendored) ──loads JSON──▶ client-side search
+static page (Tailwind + DaisyUI via CDN, Alpine.js vendored) ──loads JSON──▶ client-side search
 ```
 
 - **Horizon:** each fetch covers the next 30 days (Europe/Vienna). Queries
@@ -43,6 +43,16 @@ devbox run test       # go test ./...
 devbox run build      # CGO_ENABLED=0 go build -o room-finder ./cmd/room-finder
 devbox run fetch      # ./room-finder -out docs/data   (fetches live TISS data)
 devbox run validate   # jq-check the generated JSON
+devbox run checks     # prek run --all-files (pre-commit hooks)
+```
+
+Pre-commit checks are managed by [prek](.pre-commit-config.yaml) (pinned
+via Devbox). Install the git hook once per clone — and commit from inside
+the Devbox shell so `prek` is on PATH:
+
+```sh
+devbox run -- prek install
+devbox shell && git commit ...
 ```
 
 To try the fetcher on a subset first, pass `-only-buildings AA`:
@@ -52,7 +62,7 @@ devbox run build && ./room-finder -out docs/data -only-buildings AA
 python3 -m http.server 8000 --directory docs   # then open http://localhost:8000
 ```
 
-Cool-down/throttle defaults mirror the original prototype: request starts
+Throttle defaults: request starts
 are spaced ≥ 200 ms apart across 2 workers, with retry and 429 handling
 (`-throttle`, `-workers` flags override).
 
@@ -87,7 +97,6 @@ are spaced ≥ 200 ms apart across 2 workers, with retry and 429 handling
 | `internal/fetch/` | Horizon fetching, span conversion, atomic JSON publish |
 | `docs/` | Static site: `index.html`, Alpine app (`app.js`, vendored `alpine.min.js`), `data/` (generated) |
 | `devbox.json` / `devbox.lock` | Pinned dev/CI environment |
-| `server.js`, `public/`, `test/` | Original JS prototype — kept until the Go fetcher is proven, then removed |
 
 ## Data schema
 
@@ -121,5 +130,9 @@ are spaced ≥ 200 ms apart across 2 workers, with retry and 429 handling
 ```
 
 Span types: `b` blocking, `l` roomTUlearn, `o` online. All times epoch
-seconds (UTC); the UI interprets `datetime-local` input as Europe/Vienna
-wall time.
+seconds (UTC); the UI picks one day plus a from/to time range and
+interprets it as Europe/Vienna wall time (day shown as dd.mm.yyyy with a
+native picker behind it). Theme follows the OS by default (`System`,
+resolved to DaisyUI winter/night), with explicit Light/Dark
+overrides stored locally; on mobile the seat/roomTUlearn filters live
+under a collapsed “Advanced filters” section.

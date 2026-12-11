@@ -1,0 +1,48 @@
+# Pre-commit hooks, run by prek (drop-in pre-commit replacement, pinned
+# in devbox.json). Install once per clone:  devbox run -- prek install
+# Run manually on everything:               devbox run checks
+repos:
+  - repo: https://github.com/pre-commit/pre-commit-hooks
+    rev: v5.0.0
+    hooks:
+      - id: trailing-whitespace
+      - id: end-of-file-fixer
+      - id: mixed-line-ending
+      - id: check-yaml
+      - id: check-json
+      - id: check-added-large-files
+        args: ["--maxkb=2048"]
+
+  - repo: local
+    hooks:
+      - id: gofmt
+        name: gofmt
+        entry: gofmt -w
+        language: system
+        types: [go]
+
+      - id: go-vet
+        name: go vet
+        entry: go vet ./...
+        language: system
+        pass_filenames: false
+        types: [go]
+
+      - id: go-test
+        name: go test
+        entry: go test ./...
+        language: system
+        pass_filenames: false
+        types: [go]
+
+      - id: node-check-app-js
+        name: node --check docs/app.js
+        entry: node --check
+        language: system
+        files: ^docs/app\.js$
+
+      - id: validate-data-json
+        name: validate generated JSON (jq)
+        entry: bash -c 'jq -e . "$@" >/dev/null' --
+        language: system
+        files: ^docs/data/.*\.json$

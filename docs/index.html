@@ -4,109 +4,261 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>TU Wien Free Room Finder</title>
-    <link rel="stylesheet" href="styles.css">
+    <script>
+      // Apply the theme before CSS paints (no flash). Stored choice wins;
+      // the default is "system", resolved via prefers-color-scheme.
+      // DaisyUI themes: winter (light) / night (dark).
+      try {
+        var storedTheme = localStorage.getItem("room-finder-theme");
+        var prefersDark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+        document.documentElement.dataset.theme =
+          storedTheme === "light" ? "winter" :
+          storedTheme === "dark" ? "night" :
+          prefersDark ? "night" : "winter";
+      } catch (error) {}
+    </script>
+    <link href="https://cdn.jsdelivr.net/npm/daisyui@4.12.14/dist/full.min.css" rel="stylesheet" type="text/css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="styles.css?v=8">
   </head>
-  <body>
-    <div x-data="roomSearch">
-      <header class="page-header">
-        <h1>TU Wien Free Room Finder</h1>
-        <p>Find rooms with no blocking TISS schedule entry for your selected interval.</p>
+  <body class="bg-base-200 text-base-content min-h-screen">
+    <div x-data="roomSearch" class="mx-auto w-full max-w-6xl px-3 sm:px-4">
+      <header class="navbar min-h-0 px-0 py-2 sm:py-4">
+        <div class="navbar-start flex-col items-start gap-0 sm:gap-1">
+          <h1 class="text-lg font-bold leading-tight tracking-tight sm:text-[1.7rem]">TU Wien Free Room Finder</h1>
+          <p class="hidden text-sm text-base-content/70 sm:block">Rooms with no blocking TISS entry for your interval.</p>
+        </div>
+        <div class="navbar-end">
+          <div class="relative" @click.outside="themeOpen = false" @keydown.escape.window="closeThemeMenu()">
+            <button type="button" id="theme-trigger" class="btn btn-ghost btn-circle" @click="themeOpen = !themeOpen" aria-haspopup="menu" :aria-expanded="themeOpen" aria-controls="theme-menu" :aria-label="'Theme: ' + themeLabel()">
+              <template x-if="theme === 'system'">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="h-5 w-5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17.25v1.007a3 3 0 0 1-.879 2.122L7.5 21h9l-.621-.621A3 3 0 0 1 15 18.257V17.25m6-12V15a2.25 2.25 0 0 1-2.25 2.25H5.25A2.25 2.25 0 0 1 3 15V5.25m18 0A2.25 2.25 0 0 0 18.75 3H5.25A2.25 2.25 0 0 0 3 5.25m18 0V12a60.6 60.6 0 0 1-18 0V5.25" /></svg>
+              </template>
+              <template x-if="theme === 'light'">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="h-5 w-5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386-1.591 1.591M21 12h-2.25m-.386 6.364-1.591-1.591M12 18.75V21m-4.773-4.227-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0Z" /></svg>
+              </template>
+              <template x-if="theme === 'dark'">
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="h-5 w-5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.72 9.72 0 0 1 18 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 0 0 3 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 0 0 9.002-5.998Z" /></svg>
+              </template>
+            </button>
+            <ul id="theme-menu" role="menu" aria-label="Theme" x-show="themeOpen" x-cloak class="menu absolute right-0 z-30 mt-2 w-44 rounded-box bg-base-100 p-2 shadow-xl ring-1 ring-base-300">
+              <li>
+                <button type="button" role="menuitemradio" :aria-checked="theme === 'system'" @click="setTheme('system')" :class="{ active: theme === 'system' }">
+                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="h-4 w-4" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M9 17.25v1.007a3 3 0 0 1-.879 2.122L7.5 21h9l-.621-.621A3 3 0 0 1 15 18.257V17.25m6-12V15a2.25 2.25 0 0 1-2.25 2.25H5.25A2.25 2.25 0 0 1 3 15V5.25m18 0A2.25 2.25 0 0 0 18.75 3H5.25A2.25 2.25 0 0 0 3 5.25m18 0V12a60.6 60.6 0 0 1-18 0V5.25" /></svg>
+                  System
+                </button>
+              </li>
+              <li>
+                <button type="button" role="menuitemradio" :aria-checked="theme === 'light'" @click="setTheme('light')" :class="{ active: theme === 'light' }">
+                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="h-4 w-4" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 3v2.25m6.364.386-1.591 1.591M21 12h-2.25m-.386 6.364-1.591-1.591M12 18.75V21m-4.773-4.227-1.591 1.591M5.25 12H3m4.227-4.773L5.636 5.636M15.75 12a3.75 3.75 0 1 1-7.5 0 3.75 3.75 0 0 1 7.5 0Z" /></svg>
+                  Light
+                </button>
+              </li>
+              <li>
+                <button type="button" role="menuitemradio" :aria-checked="theme === 'dark'" @click="setTheme('dark')" :class="{ active: theme === 'dark' }">
+                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="h-4 w-4" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.72 9.72 0 0 1 18 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 0 0 3 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 0 0 9.002-5.998Z" /></svg>
+                  Dark
+                </button>
+              </li>
+            </ul>
+          </div>
+        </div>
       </header>
 
-      <main>
-        <form class="search-form" @submit.prevent>
-          <div class="field field-building">
-            <label for="building">Building</label>
-            <select id="building" name="building" x-model="buildingCode" :disabled="buildings.length === 0 || loadingIndex">
-              <template x-if="buildings.length === 0">
-                <option value="" disabled>Loading buildings…</option>
-              </template>
-              <template x-for="building in buildings" :key="building.code">
-                <option :value="building.code" x-text="building.name"></option>
-              </template>
-            </select>
-          </div>
+      <main class="pb-8">
+        <form class="card bg-base-100 shadow-sm ring-1 ring-base-300" @submit.prevent>
+          <div class="card-body grid grid-cols-2 gap-x-3 gap-y-3 p-4 sm:p-5 lg:grid-cols-12">
+            <div class="form-control col-span-2 order-1 lg:order-none lg:col-span-5">
+              <label class="label py-1" for="building"><span class="label-text">Building</span></label>
+              <div class="relative" @click.outside="closeBuildingList()">
+                <input id="building" name="building" type="text" role="combobox" aria-haspopup="listbox" :aria-expanded="buildingOpen" aria-controls="building-listbox" :aria-activedescendant="buildingOpen && filteredBuildings()[buildingHighlight] ? 'building-opt-' + filteredBuildings()[buildingHighlight].code : undefined" placeholder="Search building, street or code…" autocomplete="off" class="input input-bordered w-full" x-model="buildingQuery" :disabled="buildings.length === 0 || loadingIndex" @input="buildingOpen = true; buildingDirty = true; buildingHighlight = 0" @click="openBuildingList(); $event.target.select()" @focus="openBuildingList(); $event.target.select()" @blur="closeBuildingList()" @keydown.down.prevent="buildingOpen = true; buildingHighlight = Math.min(buildingHighlight + 1, Math.max(filteredBuildings().length - 1, 0))" @keydown.up.prevent="buildingOpen = true; buildingHighlight = Math.max(buildingHighlight - 1, 0)" @keydown.enter.prevent="if (buildingOpen && filteredBuildings()[buildingHighlight]) selectBuilding(filteredBuildings()[buildingHighlight].code)" @keydown.escape="closeBuildingList()">
+                <ul id="building-listbox" role="listbox" aria-label="Buildings" x-show="buildingOpen" x-cloak class="menu absolute left-0 right-0 top-full z-30 mt-1 max-h-72 flex-nowrap overflow-x-hidden overflow-y-auto rounded-box bg-base-100 p-1 shadow-xl ring-1 ring-base-300">
+                  <template x-for="(building, index) in filteredBuildings()" :key="building.code">
+                    <li>
+                      <button type="button" role="option" :id="'building-opt-' + building.code" :aria-selected="building.code === buildingCode" class="w-full text-left" :class="{ active: index === buildingHighlight }" @mouseenter="buildingHighlight = index" @mousedown.prevent="selectBuilding(building.code)" x-text="building.name"></button>
+                    </li>
+                  </template>
+                  <template x-if="buildings.length > 0 && filteredBuildings().length === 0">
+                    <li><span class="text-base-content/60">No building matches “<span x-text="buildingQuery"></span>”</span></li>
+                  </template>
+                </ul>
+              </div>
+            </div>
 
-          <div class="field field-datetime">
-            <label for="start">Start</label>
-            <input id="start" name="start" type="datetime-local" step="60" x-model="start">
-          </div>
+            <div class="form-control col-span-2 order-3 sm:col-span-1 lg:order-none lg:col-span-3">
+              <label class="label py-1" for="day-display"><span class="label-text">Day</span></label>
+              <div class="relative" @click.outside="dayPickerOpen = false" @keydown.escape="dayPickerOpen = false">
+                <div class="join w-full">
+                  <input id="day-display" name="day-display" type="text" placeholder="dd.mm.yyyy" inputmode="numeric" autocomplete="off" class="input input-bordered join-item w-full" x-model="dayDisplay" :aria-invalid="dayDisplayInvalid || rangeInvalid" :aria-describedby="dayDisplayInvalid ? 'day-hint' : (rangeInvalid ? 'range-validation' : undefined)">
+                  <button type="button" class="btn btn-bordered join-item px-3" @click="toggleDayPicker()" :aria-expanded="dayPickerOpen" aria-haspopup="true" aria-label="Choose day in calendar">
+                  <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="h-5 w-5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 0 1 2.25-2.25h13.5A2.25 2.25 0 0 1 21 7.5v11.25m-18 0A2.25 2.25 0 0 0 5.25 21h13.5A2.25 2.25 0 0 0 21 18.75m-18 0v-7.5A2.25 2.25 0 0 1 5.25 9h13.5A2.25 2.25 0 0 1 21 11.25v7.5m-9-6h.008v.008H12v-.008ZM12 15h.008v.008H12V15Zm0 2.25h.008v.008H12v-.008ZM9.75 15h.008v.008H9.75V15Zm0 2.25h.008v.008H9.75v-.008ZM7.5 15h.008v.008H7.5V15Zm0 2.25h.008v.008H7.5v-.008Zm6.75-4.5h.008v.008h-.008v-.008Zm0 2.25h.008v.008h-.008V15Zm0 2.25h.008v.008h-.008v-.008Zm2.25-4.5h.008v.008H16.5v-.008Zm0 2.25h.008v.008H16.5V15Z" /></svg>
+                  </button>
+                </div>
+                <template x-if="dayPickerOpen">
+                  <div class="absolute right-0 top-full z-30 mt-1 w-72 rounded-box bg-base-100 p-3 shadow-xl ring-1 ring-base-300" role="dialog" aria-label="Choose day">
+                    <div class="mb-2 flex items-center justify-between">
+                      <button type="button" class="btn btn-ghost btn-xs btn-square" @click="shiftCalendarMonth(-1)" aria-label="Previous month">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="h-4 w-4" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m15.75 19.5-7.5-7.5 7.5-7.5" /></svg>
+                      </button>
+                      <span class="text-sm font-semibold" x-text="calendarMonthLabel()"></span>
+                      <button type="button" class="btn btn-ghost btn-xs btn-square" @click="shiftCalendarMonth(1)" aria-label="Next month">
+                        <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="h-4 w-4" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m8.25 4.5 7.5 7.5-7.5 7.5" /></svg>
+                      </button>
+                    </div>
+                    <div class="mb-1 grid grid-cols-7 text-center text-[11px] font-semibold uppercase tracking-wide text-base-content/60">
+                      <span>Mo</span><span>Di</span><span>Mi</span><span>Do</span><span>Fr</span><span>Sa</span><span>So</span>
+                    </div>
+                    <div class="grid grid-cols-7 gap-0.5">
+                      <template x-for="cell in calendarCells()" :key="cell.iso">
+                        <button type="button" class="btn btn-ghost btn-xs btn-square w-full justify-center tabular-nums" :class="{ 'bg-primary text-primary-content': cell.isSelected, 'bg-base-200 font-bold': cell.isToday && !cell.isSelected, 'opacity-35': !cell.inMonth }" :aria-label="cell.iso" :aria-current="cell.isToday ? 'date' : undefined" @click="selectCalendarDay(cell.iso)" x-text="cell.dayNum"></button>
+                      </template>
+                    </div>
+                  </div>
+                </template>
+              </div>
+              <p id="day-hint" class="label py-0" x-show="dayDisplayInvalid" x-cloak><span class="label-text-alt text-xs text-error">Use dd.mm.yyyy</span></p>
+            </div>
 
-          <div class="field field-datetime">
-            <label for="end">End</label>
-            <input id="end" name="end" type="datetime-local" step="60" x-model="end">
-          </div>
+            <div class="form-control col-span-1 order-4 lg:order-none lg:col-span-2">
+              <label class="label py-1" for="start"><span class="label-text">From <span class="opacity-60">(<span x-text="timezoneAbbrev()"></span>)</span></span></label>
+              <div class="relative" @click.outside="startPickerOpen = false" @keydown.escape="startPickerOpen = false">
+                <div class="join w-full">
+                  <input id="start" name="start" type="text" placeholder="hh:mm" inputmode="numeric" autocomplete="off" class="input input-bordered join-item w-full tabular-nums" x-model="startTimeDisplay" :aria-invalid="rangeInvalid" :aria-describedby="rangeInvalid ? 'range-validation' : undefined">
+                  <button type="button" class="btn btn-bordered join-item px-3" @click="toggleTimePicker('start')" :aria-expanded="startPickerOpen" aria-haspopup="true" aria-label="Choose start time">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="h-5 w-5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" /></svg>
+                  </button>
+                </div>
+                <template x-if="startPickerOpen">
+                  <div class="absolute right-0 top-full z-30 mt-1 w-44 rounded-box bg-base-100 p-2 shadow-xl ring-1 ring-base-300" role="dialog" aria-label="Choose start time">
+                    <div class="grid grid-cols-2 gap-2">
+                      <div id="start-hours" class="max-h-48 overflow-y-auto pr-1">
+                        <template x-for="hour in hourOptions" :key="'h' + hour">
+                          <button type="button" :id="'start-hour-' + hour" class="btn btn-ghost btn-sm mb-0.5 w-full justify-center tabular-nums" :class="{ 'bg-primary text-primary-content': timePart('start', 'hour') === hour }" @click="setTimePart('start', 'hour', hour)" x-text="hour"></button>
+                        </template>
+                      </div>
+                      <div id="start-minutes" class="max-h-48 overflow-y-auto pr-1">
+                        <template x-for="minute in minuteOptions" :key="'m' + minute">
+                          <button type="button" :id="'start-minute-' + minute" class="btn btn-ghost btn-sm mb-0.5 w-full justify-center tabular-nums" :class="{ 'bg-primary text-primary-content': timePart('start', 'minute') === minute }" @click="setTimePart('start', 'minute', minute)" x-text="minute"></button>
+                        </template>
+                      </div>
+                    </div>
+                  </div>
+                </template>
+              </div>
+            </div>
 
-          <div class="field field-min-capacity">
-            <label for="min-capacity">Min capacity</label>
-            <input id="min-capacity" name="min-capacity" type="number" min="0" step="1" inputmode="numeric" placeholder="Any" x-model.number="minCapacity">
-          </div>
+            <div class="form-control col-span-1 order-5 lg:order-none lg:col-span-2">
+              <label class="label py-1" for="end"><span class="label-text">To</span></label>
+              <div class="relative" @click.outside="endPickerOpen = false" @keydown.escape="endPickerOpen = false">
+                <div class="join w-full">
+                  <input id="end" name="end" type="text" placeholder="hh:mm" inputmode="numeric" autocomplete="off" class="input input-bordered join-item w-full tabular-nums" x-model="endTimeDisplay" :aria-invalid="rangeInvalid" :aria-describedby="rangeInvalid ? 'range-validation' : undefined">
+                  <button type="button" class="btn btn-bordered join-item px-3" @click="toggleTimePicker('end')" :aria-expanded="endPickerOpen" aria-haspopup="true" aria-label="Choose end time">
+                    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor" class="h-5 w-5" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" /></svg>
+                  </button>
+                </div>
+                <template x-if="endPickerOpen">
+                  <div class="absolute right-0 top-full z-30 mt-1 w-44 rounded-box bg-base-100 p-2 shadow-xl ring-1 ring-base-300" role="dialog" aria-label="Choose end time">
+                    <div class="grid grid-cols-2 gap-2">
+                      <div id="end-hours" class="max-h-48 overflow-y-auto pr-1">
+                        <template x-for="hour in hourOptions" :key="'h' + hour">
+                          <button type="button" :id="'end-hour-' + hour" class="btn btn-ghost btn-sm mb-0.5 w-full justify-center tabular-nums" :class="{ 'bg-primary text-primary-content': timePart('end', 'hour') === hour }" @click="setTimePart('end', 'hour', hour)" x-text="hour"></button>
+                        </template>
+                      </div>
+                      <div id="end-minutes" class="max-h-48 overflow-y-auto pr-1">
+                        <template x-for="minute in minuteOptions" :key="'m' + minute">
+                          <button type="button" :id="'end-minute-' + minute" class="btn btn-ghost btn-sm mb-0.5 w-full justify-center tabular-nums" :class="{ 'bg-primary text-primary-content': timePart('end', 'minute') === minute }" @click="setTimePart('end', 'minute', minute)" x-text="minute"></button>
+                        </template>
+                      </div>
+                    </div>
+                  </div>
+                </template>
+              </div>
+            </div>
 
-          <div class="field field-search">
-            <label for="search-room">Search room</label>
-            <input id="search-room" name="search-room" type="search" placeholder="Room name, code or address" autocomplete="off" x-model="text">
-          </div>
+            <div class="form-control col-span-2 order-2 lg:order-none lg:col-span-6">
+              <label class="label py-1" for="search-room"><span class="label-text">Search room</span></label>
+              <input id="search-room" name="search-room" type="search" placeholder="Room name, code or address" autocomplete="off" class="input input-bordered w-full" x-model="text">
+            </div>
 
-          <div class="field field-check">
-            <label class="check-field" for="tu-learn-full">
-              <input id="tu-learn-full" name="tu-learn-full" type="checkbox" x-model="tuLearnFullOnly">
-              <span>Only rooms fully released as roomTUlearn</span>
-            </label>
+            <details id="advanced-details" class="advanced col-span-2 order-6 lg:order-none lg:col-span-6 lg:self-end">
+              <summary class="btn btn-ghost btn-sm min-h-11 w-full justify-start px-2 lg:hidden">
+                Advanced filters
+                <span class="badge badge-primary badge-sm" x-show="activeAdvancedCount() > 0" x-cloak><span x-text="activeAdvancedCount()"></span>&nbsp;active</span>
+                <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor" class="chevron h-4 w-4 transition-transform" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="m19.5 8.25-7.5 7.5-7.5-7.5" /></svg>
+              </summary>
+              <div class="advanced-body grid grid-cols-2 items-end gap-x-3 gap-y-3 pt-1 lg:pt-0">
+                <div class="form-control">
+                  <label class="label py-1" for="min-capacity"><span class="label-text">Min seats</span></label>
+                  <input id="min-capacity" name="min-capacity" type="number" min="0" step="1" inputmode="numeric" placeholder="Any" class="input input-bordered w-full" x-model.number="minCapacity">
+                </div>
+                <label class="label cursor-pointer justify-start gap-3 pb-3" for="tu-learn-full">
+                  <input id="tu-learn-full" name="tu-learn-full" type="checkbox" class="checkbox checkbox-primary" x-model="tuLearnFullOnly">
+                  <span class="label-text">roomTUlearn only</span>
+                </label>
+                <button type="button" class="btn btn-ghost btn-xs col-span-2 justify-start px-0 lg:hidden" x-show="activeAdvancedCount() > 0" x-cloak @click="clearAdvanced()">Clear advanced filters</button>
+              </div>
+            </details>
           </div>
-
-          <p class="time-note">All times are Europe/Vienna.</p>
         </form>
 
-        <p class="banner banner-info coverage" x-show="indexLoaded" x-cloak>
-          <span x-text="coverageText()"></span>
-          <span class="warning-text" x-show="roomsFailedCount() > 0" x-text="roomsFailedText()"></span>
-          <span>Schedules may have changed since this snapshot was generated.</span>
-        </p>
-
-        <div class="banner banner-error error" role="alert" x-show="errorText()" x-cloak>
-          <span x-text="errorText()"></span>
-          <button type="button" class="secondary retry-button" x-show="buildingError" @click="retryBuilding()">Retry</button>
+        <div class="alert mt-3 bg-base-100 px-4 py-1.5 text-xs text-base-content/70 shadow-sm ring-1 ring-base-300" x-show="indexLoaded" x-cloak>
+          <span>
+            <span x-text="coverageText()"></span>
+            <span class="font-semibold underline decoration-warning decoration-2 underline-offset-2" x-show="roomsFailedCount() > 0" x-text="roomsFailedText()"></span>
+          </span>
         </div>
 
-        <p class="banner banner-warning holiday" x-show="holidayInRange" x-cloak>Holiday in selected interval — check the room in TISS.</p>
+        <div class="alert alert-error mt-3 py-2 text-sm shadow-sm" role="alert" x-show="errorText()" x-cloak>
+          <span x-text="errorText()"></span>
+          <button type="button" class="btn btn-sm btn-outline" x-show="buildingError" @click="retryBuilding()">Retry</button>
+        </div>
 
-        <p class="banner banner-warning validation" x-show="rangeInvalid" x-cloak x-text="validationHintText()"></p>
+        <div class="alert mt-3 bg-warning/15 py-2 text-sm shadow-sm ring-1 ring-warning/40" role="status" x-show="holidayInRange" x-cloak><span>Holiday in selected interval — check the room in TISS.</span></div>
 
-        <p class="banner banner-warning out-of-coverage" x-show="outOfCoverage" x-cloak x-text="outOfCoverageText()"></p>
+        <div id="range-validation" class="alert mt-3 bg-warning/15 py-2 text-sm shadow-sm ring-1 ring-warning/40" role="status" x-show="rangeInvalid" x-cloak><span x-text="validationHintText()"></span></div>
 
-        <p class="status" role="status" aria-live="polite" x-text="statusText()"></p>
+        <div class="alert mt-3 bg-warning/15 py-2 text-sm shadow-sm ring-1 ring-warning/40" role="status" x-show="outOfCoverage" x-cloak><span x-text="outOfCoverageText()"></span></div>
 
-        <section aria-labelledby="results-heading" x-show="canShowResults() && results.length > 0" x-cloak>
-          <h2 id="results-heading">Available rooms</h2>
-          <div class="table-wrap">
-            <table>
+        <p class="mt-3 min-h-6 text-sm font-medium text-base-content/70 tabular-nums" role="status" aria-live="polite" x-text="statusText()"></p>
+
+        <div class="pointer-events-none sticky bottom-3 z-20 flex justify-center lg:hidden" x-show="canShowResults() && results.length > 0" x-cloak>
+          <a href="#results-heading" class="btn btn-primary btn-sm pointer-events-auto shadow-lg"><span x-text="results.length + ' room(s) free ↓'"></span></a>
+        </div>
+
+        <section aria-labelledby="results-heading" x-show="canShowResults()" x-cloak>
+          <h2 id="results-heading" class="mt-4 text-base font-semibold tracking-tight sm:text-xl">Available rooms</h2>
+          <p class="mt-1 text-xs text-base-content/70" x-show="results.length > 0" x-cloak><span class="font-semibold">roomTUlearn</span> = released for self-study for the whole interval · <span class="font-semibold">partly roomTUlearn</span> = for part of it · <span class="font-semibold">No TISS occupancy</span> = no TUlearn booking listed</p>
+          <div class="mt-2 overflow-x-auto rounded-box bg-base-100 shadow-md ring-1 ring-base-300" x-show="results.length > 0" x-cloak>
+            <table class="table table-sm table-zebra w-full sm:min-w-[42rem]">
               <thead>
                 <tr>
-                  <th scope="col">Room</th>
-                  <th scope="col">Room no. / code</th>
-                  <th scope="col">Capacity</th>
-                  <th scope="col">Address</th>
-                  <th scope="col">Booking mode</th>
-                  <th scope="col">Availability</th>
-                  <th scope="col">Links</th>
+                  <th>Room</th>
+                  <th>Seats</th>
+                  <th class="hidden sm:table-cell">Address</th>
+                  <th class="hidden sm:table-cell">Booking</th>
+                  <th>Availability</th>
+                  <th><span class="sr-only">Links</span></th>
                 </tr>
               </thead>
               <tbody>
                 <template x-for="room in results" :key="room.code">
-                  <tr>
-                    <td x-text="room.name"></td>
-                    <td x-text="room.roomNumberLabel"></td>
-                    <td x-text="room.capacity"></td>
-                    <td x-text="room.address"></td>
-                    <td x-text="room.mode"></td>
-                    <td><span class="badge" :class="room.badgeClass" x-text="room.badgeText"></span></td>
+                  <tr class="hover">
                     <td>
-                      <div class="links">
+                      <span class="block text-[15px] font-semibold" x-text="room.name"></span>
+                      <span class="block text-xs text-base-content/70" x-text="room.roomNumberLabel"></span>
+                      <span class="block text-xs text-base-content/70 sm:hidden" x-text="room.address"></span>
+                    </td>
+                    <td class="tabular-nums" x-text="room.capacity"></td>
+                    <td class="hidden text-base-content/70 sm:table-cell" x-text="room.address"></td>
+                    <td class="hidden sm:table-cell" x-text="room.mode"></td>
+                    <td><span class="badge justify-center sm:min-w-36 sm:whitespace-nowrap" :class="room.badgeClass" x-text="room.badgeText"></span></td>
+                    <td>
+                      <div class="flex flex-col gap-0.5 sm:flex-row sm:gap-3 sm:whitespace-nowrap">
                         <template x-if="room.scheduleUrl">
-                          <a :href="room.scheduleUrl" target="_blank" rel="noopener">TISS schedule</a>
+                          <a class="btn btn-ghost btn-xs max-sm:min-h-10 max-sm:justify-start max-sm:px-2" :aria-label="'TISS schedule for ' + room.name + ' (opens in new tab)'" :href="room.scheduleUrl" target="_blank" rel="noopener">TISS</a>
                         </template>
                         <template x-if="room.mapsUrl">
-                          <a :href="room.mapsUrl" target="_blank" rel="noopener">TU Maps</a>
+                          <a class="btn btn-ghost btn-xs max-sm:min-h-10 max-sm:justify-start max-sm:px-2" :aria-label="'Map for ' + room.name + ' (opens in new tab)'" :href="room.mapsUrl" target="_blank" rel="noopener">Maps</a>
                         </template>
                       </div>
                     </td>
@@ -117,17 +269,18 @@
           </div>
         </section>
 
-        <p class="empty" x-show="canShowResults() && results.length === 0" x-cloak>No rooms without blocking TISS entries for this range.</p>
+        <div class="mt-3 flex flex-wrap items-center gap-3" x-show="canShowResults() && results.length === 0" x-cloak>
+          <p class="text-base-content/80">No rooms match this interval and filters.</p>
+          <button type="button" class="btn btn-outline btn-sm min-h-11 px-4" @click="clearFilters()">Clear filters</button>
+        </div>
 
-        <p class="disclaimer">
-          Availability means no blocking TISS schedule entry for the entire selected interval. It does not
-          guarantee that a room is unlocked, bookable, or suitable for study. Check the booking mode and the
-          room’s TISS schedule before you go.
+        <p class="mt-4 text-sm text-base-content/70">
+          “Free” = no blocking TISS entry in the interval. Not a guarantee the room is open or bookable — check TISS before you go.
         </p>
       </main>
     </div>
 
-    <script defer src="app.js"></script>
+    <script defer src="app.js?v=13"></script>
     <script defer src="alpine.min.js"></script>
   </body>
 </html>
