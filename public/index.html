@@ -281,8 +281,45 @@
 
         <p class="mt-4 text-sm text-base-content/70">
           Unofficial project, not affiliated with TU Wien. “Free” = no blocking TISS entry in the interval. Not a guarantee the room is open or bookable — check TISS before you go.
+          <button type="button" class="btn btn-ghost btn-xs px-1 underline underline-offset-2" @click="$refs.disclaimerDialog.showModal()">Disclaimer</button>
         </p>
       </main>
+
+      <dialog x-ref="disclaimerDialog" class="modal" aria-labelledby="disclaimer-heading">
+        <div class="modal-box">
+          <h3 id="disclaimer-heading" class="text-lg font-bold">Disclaimer</h3>
+          <div class="space-y-3 py-3 text-sm text-base-content/80">
+            <p>
+              This is an unofficial, personal project. It is not affiliated with, endorsed by, or sponsored by
+              TU Wien. “TU Wien”, “TISS”, and “roomTUlearn” belong to their respective owners and are used only
+              to identify where the room data comes from.
+            </p>
+            <p>
+              The room data is a snapshot fetched from TU Wien's public TISS room schedules <strong>once a week</strong> and
+              then served as static files from this site. That aggressive caching is deliberate: visitors never query
+              TISS directly, and TISS itself only sees one throttled, automated visit per week. The tool is
+              non-commercial — no ads, no tracking, no profit — just a quicker way to find a free room between lectures.
+            </p>
+            <p>
+              <strong>Are you from TU Wien and not happy with this?</strong> Please get in touch via a
+              <a class="link" href="https://github.com/tyrongabriel/tu-wien-free-room-finder/issues" target="_blank" rel="noopener">GitHub issue</a> —
+              I’ll gladly comply and adjust or remove the feed/data promptly if anything about it is an issue.
+            </p>
+            <p>
+              Availability can be up to a week old and may be incomplete. Always confirm the room in TISS
+              (per-room link) before relying on it.
+            </p>
+          </div>
+          <div class="modal-action">
+            <form method="dialog">
+              <button class="btn btn-sm">Close</button>
+            </form>
+          </div>
+        </div>
+        <form method="dialog" class="modal-backdrop">
+          <button aria-label="Close disclaimer">close</button>
+        </form>
+      </dialog>
     </div>
 
     <script defer src="app.js?v=13"></script>
