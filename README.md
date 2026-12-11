@@ -10,6 +10,15 @@ guarantee a room is unlocked, bookable, or suitable for study — check the
 room's TISS schedule (linked per result) before you go. Data can be up to a
 week old; the page shows when it was generated and until when it is valid.
 
+> [!IMPORTANT]
+> **Unofficial project — not affiliated with, endorsed by, or sponsored by TU Wien.**
+> Room data is derived from TU Wien's TISS room schedules (see [NOTICE](NOTICE)).
+> “TU Wien”, “TISS”, and “roomTUlearn” belong to their respective owners and are used
+> only to identify the source. The data is a snapshot that can be up to a week old —
+> always confirm a room in TISS (per-room link) before relying on it. Source code is
+> MIT-licensed ([LICENSE](LICENSE)); the generated `data/` JSON is **not** covered by
+> the MIT license. If you represent TU Wien and object to this use, please open an issue.
+
 ## How it works
 
 ```
@@ -98,6 +107,15 @@ are spaced ≥ 200 ms apart across 2 workers, with retry and 429 handling
 | `public/` | Static site: `index.html`, Alpine app (`app.js`, vendored `alpine.min.js`), `styles.css` |
 | `data/` | Generated room JSON: `index.json` + `buildings/<CODE>.json` (committed weekly by CI) |
 | `devbox.json` / `devbox.lock` | Pinned dev/CI environment |
+| `LICENSE` / `NOTICE` | MIT license (code) and rights/trademark notice (data, names) |
+
+## License
+
+- **Code** (`fetcher/`, `public/` excluding vendored Alpine): MIT — see [LICENSE](LICENSE).
+- `public/alpine.min.js`: Alpine.js, MIT — see `public/ALPINE-LICENSE.txt`. Tailwind CSS
+  and DaisyUI are loaded from CDN under their own MIT licenses.
+- **`data/` is not covered by the MIT license** — it is generated from TU Wien TISS
+  schedules; see [NOTICE](NOTICE) and the disclaimer at the top.
 
 ## Data schema
 

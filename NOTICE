@@ -1,0 +1,42 @@
+NOTICE
+
+TU Wien Free Room Finder is an unofficial, personal open-source project.
+It is not affiliated with, endorsed by, or sponsored by TU Wien
+(Technische Universität Wien) or the TU Wien TISS system.
+
+Trademarks and names
+---------------------
+"TU Wien", "TISS", and "roomTUlearn" are names/marks of their respective
+owners. They are used here only to identify the institution, the source
+system, and a room-availability concept. No TU Wien logo or other branding
+is used.
+
+Room data (data/)
+-----------------
+The JSON files in data/ are generated from publicly accessible room
+schedule pages of TU Wien's TISS. They contain room codes, room names,
+capacities, building addresses, and the start/end times of schedule
+entries (classified as blocking, roomTUlearn, or online). Event titles
+and personal names are not stored.
+
+The MIT license in LICENSE covers this project's original source code
+only. It does not cover data/ or any rights in the underlying TU Wien
+schedule information, and no rights in that source data are claimed or
+granted by this project. The schedules themselves remain subject to
+TU Wien's rights and terms, whatever they may be.
+
+Data is a snapshot (refreshed weekly) and can be outdated or incomplete.
+Availability shown here is information only; always confirm the room in
+TISS via the per-room schedule link before relying on it.
+
+Access to TISS is throttled (at most ~5 requests/second, weekly) to keep
+the load negligible. If you represent TU Wien and object to this use,
+please open a GitHub issue and the data/feed will be adjusted or removed
+as appropriate.
+
+Third-party components
+----------------------
+- public/alpine.min.js — Alpine.js, MIT license, see
+  public/ALPINE-LICENSE.txt.
+- Tailwind CSS and DaisyUI — loaded from CDN under their own MIT
+  licenses; no copies are vendored in this repository.
