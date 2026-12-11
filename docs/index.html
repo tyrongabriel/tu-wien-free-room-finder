@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>TU Wien Free Room Finder</title>
+    <link rel="stylesheet" href="styles.css">
+  </head>
+  <body>
+    <div x-data="roomSearch">
+      <header class="page-header">
+        <h1>TU Wien Free Room Finder</h1>
+        <p>Find rooms with no blocking TISS schedule entry for your selected interval.</p>
+      </header>
+
+      <main>
+        <form class="search-form" @submit.prevent>
+          <div class="field field-building">
+            <label for="building">Building</label>
+            <select id="building" name="building" x-model="buildingCode" :disabled="buildings.length === 0 || loadingIndex">
+              <template x-if="buildings.length === 0">
+                <option value="" disabled>Loading buildings…</option>
+              </template>
+              <template x-for="building in buildings" :key="building.code">
+                <option :value="building.code" x-text="building.name"></option>
+              </template>
+            </select>
+          </div>
+
+          <div class="field field-datetime">
+            <label for="start">Start</label>
+            <input id="start" name="start" type="datetime-local" step="60" x-model="start">
+          </div>
+
+          <div class="field field-datetime">
+            <label for="end">End</label>
+            <input id="end" name="end" type="datetime-local" step="60" x-model="end">
+          </div>
+
+          <div class="field field-min-capacity">
+            <label for="min-capacity">Min capacity</label>
+            <input id="min-capacity" name="min-capacity" type="number" min="0" step="1" inputmode="numeric" placeholder="Any" x-model.number="minCapacity">
+          </div>
+
+          <div class="field field-search">
+            <label for="search-room">Search room</label>
+            <input id="search-room" name="search-room" type="search" placeholder="Room name, code or address" autocomplete="off" x-model="text">
+          </div>
+
+          <div class="field field-check">
+            <label class="check-field" for="tu-learn-full">
+              <input id="tu-learn-full" name="tu-learn-full" type="checkbox" x-model="tuLearnFullOnly">
+              <span>Only rooms fully released as roomTUlearn</span>
+            </label>
+          </div>
+
+          <p class="time-note">All times are Europe/Vienna.</p>
+        </form>
+
+        <p class="banner banner-info coverage" x-show="indexLoaded" x-cloak>
+          <span x-text="coverageText()"></span>
+          <span class="warning-text" x-show="roomsFailedCount() > 0" x-text="roomsFailedText()"></span>
+          <span>Schedules may have changed since this snapshot was generated.</span>
+        </p>
+
+        <div class="banner banner-error error" role="alert" x-show="errorText()" x-cloak>
+          <span x-text="errorText()"></span>
+          <button type="button" class="secondary retry-button" x-show="buildingError" @click="retryBuilding()">Retry</button>
+        </div>
+
+        <p class="banner banner-warning holiday" x-show="holidayInRange" x-cloak>Holiday in selected interval — check the room in TISS.</p>
+
+        <p class="banner banner-warning validation" x-show="rangeInvalid" x-cloak x-text="validationHintText()"></p>
+
+        <p class="banner banner-warning out-of-coverage" x-show="outOfCoverage" x-cloak x-text="outOfCoverageText()"></p>
+
+        <p class="status" role="status" aria-live="polite" x-text="statusText()"></p>
+
+        <section aria-labelledby="results-heading" x-show="canShowResults() && results.length > 0" x-cloak>
+          <h2 id="results-heading">Available rooms</h2>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">Room</th>
+                  <th scope="col">Room no. / code</th>
+                  <th scope="col">Capacity</th>
+                  <th scope="col">Address</th>
+                  <th scope="col">Booking mode</th>
+                  <th scope="col">Availability</th>
+                  <th scope="col">Links</th>
+                </tr>
+              </thead>
+              <tbody>
+                <template x-for="room in results" :key="room.code">
+                  <tr>
+                    <td x-text="room.name"></td>
+                    <td x-text="room.roomNumberLabel"></td>
+                    <td x-text="room.capacity"></td>
+                    <td x-text="room.address"></td>
+                    <td x-text="room.mode"></td>
+                    <td><span class="badge" :class="room.badgeClass" x-text="room.badgeText"></span></td>
+                    <td>
+                      <div class="links">
+                        <template x-if="room.scheduleUrl">
+                          <a :href="room.scheduleUrl" target="_blank" rel="noopener">TISS schedule</a>
+                        </template>
+                        <template x-if="room.mapsUrl">
+                          <a :href="room.mapsUrl" target="_blank" rel="noopener">TU Maps</a>
+                        </template>
+                      </div>
+                    </td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <p class="empty" x-show="canShowResults() && results.length === 0" x-cloak>No rooms without blocking TISS entries for this range.</p>
+
+        <p class="disclaimer">
+          Availability means no blocking TISS schedule entry for the entire selected interval. It does not
+          guarantee that a room is unlocked, bookable, or suitable for study. Check the booking mode and the
+          room’s TISS schedule before you go.
+        </p>
+      </main>
+    </div>
+
+    <script defer src="app.js"></script>
+    <script defer src="alpine.min.js"></script>
+  </body>
+</html>
