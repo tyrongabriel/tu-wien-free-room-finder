@@ -1,0 +1,47 @@
+{
+  "lockfile_version": "1",
+  "packages": {
+    "bun@latest": {
+      "last_modified": "2026-12-08T14:15:20Z",
+      "resolved": "github:NixOS/nixpkgs/9215894a320ddc5c43b6bae70a5aee66b7fe061a#bun",
+      "source": "devbox-search",
+      "version": "1.4.5",
+      "systems": {
+        "aarch64-darwin": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/dbgkzn46f0b4qj01qad65jcl39czzkvj-bun-1.4.5",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/dbgkzn46f0b4qj01qad65jcl39czzkvj-bun-1.4.5"
+        },
+        "aarch64-linux": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/gqqva9q16bpkl5zy3lydf1vcrkkgcn6p-bun-1.4.5",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/gqqva9q16bpkl5zy3lydf1vcrkkgcn6p-bun-1.4.5"
+        },
+        "x86_64-linux": {
+          "outputs": [
+            {
+              "name": "out",
+              "path": "/nix/store/fq8303mg0jgxxz8wz2sn4m4jjavrgm72-bun-1.4.5",
+              "default": true
+            }
+          ],
+          "store_path": "/nix/store/fq8303mg0jgxxz8wz2sn4m4jjavrgm72-bun-1.4.5"
+        }
+      }
+    },
+    "github:NixOS/nixpkgs/nixpkgs-unstable": {
+      "last_modified": "2026-12-05T08:39:45Z",
+      "resolved": "github:NixOS/nixpkgs/81aaf405385a4a2b475fa9983647adf5e057f87b?lastModified=1796459985&narHash=sha256-AZFmkgxVzf8pAhn1IBXYyU2NJbHI5o0zg%2B6ptEIfHbA%3D"
+    }
+  }
+}

@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<partial-response>
+  <changes>
+    <update id="tableForm:roomTbl"><![CDATA[
+      <table id="tableForm:roomTbl">
+        <tbody>
+          <tr data-ri="0">
+            <td><a href="/events/roomSchedule.xhtml?roomCode=ACEG01+HS&amp;foo=1">ACEG01 HS &amp; mehr</a></td>
+            <td>120</td>
+            <td>Institut A</td>
+            <td>Lokal &amp; zentral</td>
+            <td>Verfügbar</td>
+            <td>AA - Hauptgebäude</td>
+            <td>Karlsplatz 13, 1040 Wien</td>
+            <td>ACEG01 HS</td>
+          </tr>
+          <tr data-ri="1">
+            <td><a href="/events/roomSchedule.xhtml?roomCode=H8">H8</a></td>
+            <td></td>
+            <td>Institut B</td>
+            <td>Zentral</td>
+            <td>Nicht mehr Verfügbar</td>
+            <td>AA - Hauptgebäude</td>
+            <td>Karlsplatz 13, 1040 Wien</td>
+            <td>H8</td>
+          </tr>
+          <tr data-ri="2">
+            <td><a href="/events/roomSchedule.xhtml?roomCode=ACEG01+HS">Duplicate row</a></td>
+            <td>999</td>
+            <td>Duplicate</td>
+            <td>Duplicate</td>
+            <td>Verfügbar</td>
+            <td>AA</td>
+            <td>Duplicate</td>
+            <td>ACEG01 HS</td>
+          </tr>
+        </tbody>
+      </table>
+    ]]></update>
+    <update id="jakarta.faces.ViewState"><![CDATA[rows-view-state]]></update>
+  </changes>
+</partial-response>
