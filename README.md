@@ -17,7 +17,15 @@ week old; the page shows when it was generated and until when it is valid.
 > only to identify the source. The data is a snapshot that can be up to a week old —
 > always confirm a room in TISS (per-room link) before relying on it. Source code is
 > MIT-licensed ([LICENSE](LICENSE)); the generated `data/` JSON is **not** covered by
-> the MIT license. If you represent TU Wien and object to this use, please open an issue.
+> the MIT license.
+>
+> This project is non-commercial (no ads, no tracking, no profit) and deliberately
+> caches aggressively: the fetcher visits TISS only once a week (throttled to at most
+> ~5 requests/second) and the site serves that static snapshot — visitors never query
+> TISS directly. **If you work for TU Wien and are not happy with this, please open an
+> issue: I’ll gladly comply and adjust or remove the feed/data promptly if anything
+> about it is an issue.** The tool is simply meant to be useful for finding a free
+> room between lectures.
 
 ## How it works
 
