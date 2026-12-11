@@ -1,4 +1,5 @@
 .devbox
+node_modules/
 # Assembled site for local serving / Pages artifact (devbox run serve)
 /_site/
 # Go build output (devbox run build)

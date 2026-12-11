@@ -38,5 +38,5 @@ Third-party components
 ----------------------
 - public/alpine.min.js — Alpine.js, MIT license, see
   public/ALPINE-LICENSE.txt.
-- Tailwind CSS and DaisyUI — loaded from CDN under their own MIT
-  licenses; no copies are vendored in this repository.
+- Tailwind CSS and DaisyUI — npm packages (see package.json), compiled
+  into public/tailwind.css under their own MIT licenses.

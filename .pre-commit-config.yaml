@@ -5,8 +5,12 @@ repos:
   - repo: https://github.com/pre-commit/pre-commit-hooks
     rev: v5.0.0
     hooks:
+      # Generated CSS: excluded from whitespace/EOF fixers, which would
+      # fight the Tailwind rebuild over the trailing newline.
       - id: trailing-whitespace
+        exclude: ^public/tailwind\.css$
       - id: end-of-file-fixer
+        exclude: ^public/tailwind\.css$
       - id: mixed-line-ending
       - id: check-yaml
       - id: check-json
@@ -40,6 +44,15 @@ repos:
         entry: bun build --no-bundle --target=browser --outfile=/dev/null
         language: system
         files: ^public/app\.js$
+
+      # Rebuilds the vendored Tailwind/DaisyUI CSS and fails if the
+      # committed file differs (i.e. classes changed without a rebuild).
+      - id: tailwind-css-up-to-date
+        name: tailwind.css is up to date (bun run build:css)
+        entry: bash -c 'bun install --frozen-lockfile >/dev/null 2>&1 && bun run build:css >/dev/null 2>&1 && git diff --exit-code -- public/tailwind.css'
+        language: system
+        pass_filenames: false
+        files: ^(public/.*\.(html|js|css)|tailwind\.config\.js|package\.json)$
 
       - id: validate-data-json
         name: validate generated JSON (jq)
